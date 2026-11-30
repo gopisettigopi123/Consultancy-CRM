@@ -206,3 +206,128 @@ Seeded by `backend/scripts/initUserManagement.js`:
 
 - **Frontend (Vercel)**: `frontend/vercel.json` is pre-configured with SPA rewrites (`/(.*) -> /index.html`). Set `VITE_API_URL` in your Vercel environment variables to point to your deployed backend URL.
 - **Backend**: Deploy to any Node.js host (Render, Railway, EC2, etc.), configure the environment variables listed above, and ensure persistent storage if storing uploaded resumes locally in `backend/uploads/`.
+
+-----------------------------AI automation-------------
+I have implemented the **AI & Automation Hub** as an independent, additive module — starting with the **first 4 requested features only** (**AI Technology Finder**, **AI JD Extractor**, **AI Resume Analyzer**, and **Smart Candidate Search**) — while leaving your existing Dashboard, theme, CSS, layout, authentication, and business workflows untouched.
+
+---
+
+## **1. Additive Architecture & Security Design**
+
+1. **Zero Redesign / Zero Disruption**: Existing `Dashboard.jsx`, `index.css`, `Layout.jsx`, `authMiddleware.js`, and all existing module controllers/models remain unchanged.
+2. **Independent AI Service & Guardrails**:     &#x20;
+   - Uses the official `@google/genai` SDK (`GoogleGenAI` + `Type` structured JSON schemas) via `backend/services/aiService.js`.
+   - **Prompt Injection Defense**: Untrusted JDs, resumes, and search queries are wrapped in `<untrusted_*>` tags with strict system instructions prohibiting instruction overrides, skill/experience fabrication, and protected-attribute bias.
+   - **No Arbitrary DB Execution**: AI never writes MongoDB queries. `Smart Candidate Search` translates natural language into validated filter fields (`technologies`, `skills`, `minExperience`, `maxExperience`, `location`, `availabilityStage`), and `backend/services/crmReadService.js` executes parameterized Mongoose queries (with a deterministic rule-based fallback if `GEMINI_API_KEY` is not yet configured).
+   - **Cost, Quota, Rate Limiting & Caching**:     &#x20;
+     - SHA-256 input caching via `AIAnalysisHistory` (`AI_CACHE_TTL_MINUTES`, default 60m).
+     - Per-user per-minute rate limit (`AI_RATE_LIMIT_PER_MIN`, default 12) and daily quota (`AI_DAILY_LIMIT_PER_USER`, default 50) tracked in `AIUsage` with token & USD cost estimates.
+     - Request timeout (`AI_REQUEST_TIMEOUT_MS`, default 25s).
+     - Feature flags (`AI_HUB_ENABLED`, `AI_TECH_FINDER_ENABLED`, `AI_JD_EXTRACTOR_ENABLED`, `AI_RESUME_ANALYZER_ENABLED`, `AI_SMART_SEARCH_ENABLED`) + RBAC permission checks (`use_ai_hub`, `view_ai_history`, `manage_automations`).
+
+---
+
+## **2. Files Created**
+
+### **Backend**
+
+- `backend/config/aiConfig.js` — Gemini config, feature flags, rate/quota/timeout limits.
+- `backend/models/AIAnalysisHistory.js` — Persists structured AI outputs and cache hashes.
+- `backend/models/AIUsage.js` — Tracks tokens, latency, cache hits, cost estimates, and daily quotas.
+- `backend/models/AutomationRule.js` & `backend/models/AutomationExecution.js` — Independent collections for `/api/automations/` foundation.
+- `backend/middlewares/aiGuardMiddleware.js` — `requirePermission`, `requireFeatureFlag`, and `aiRateAndQuotaGuard`.
+- `backend/services/crmReadService.js` — Read-only candidate/pipeline queries + path-traversal-safe PDF/TXT resume text extraction from `backend/uploads/`.
+- `backend/services/aiService.js` — Structured Gemini analysis for Tech Finder, JD Extractor, Resume Analyzer, and Smart Search.
+- `backend/controllers/aiController.js` & `backend/routes/aiRoutes.js` — `/api/ai/*` endpoints.
+- `backend/controllers/automationController.js` & `backend/routes/automationRoutes.js` — `/api/automations/*` foundation endpoints.
+
+### **Frontend (`frontend/src/modules/AIAutomation/`)**
+
+- `api.js` — API wrappers for `/api/ai/*`.
+- `components/AIStatusBanner.jsx` — Displays Gemini readiness, active model, daily quota, tokens, and estimated cost.
+- `pages/TechFinderPage.jsx` — AI Technology Finder UI.
+- `pages/JDExtractorPage.jsx` — AI JD Extractor UI with JSON copy.
+- `pages/ResumeAnalyzerPage.jsx` — AI Resume Analyzer UI (select CRM candidate or paste resume + JD).
+- `pages/SmartSearchPage.jsx` — Natural-language Smart Candidate Search UI reusing `CandidateProfileDrawer`.
+
+---
+
+## **3. Minimally Modified Integration Files**
+
+- `backend/index.js` — Mounted `/api/ai` and `/api/automations`.
+- `backend/scripts/initUserManagement.js` — Added 3 permission slugs (`use_ai_hub`, `view_ai_history`, `manage_automations`) idempotently.
+- `frontend/src/components/layout/sidebarConfig.jsx` — Added **1** new sidebar group: **AI & Automation**.
+- `frontend/src/App.jsx` — Added `/ai/tech-finder`, `/ai/jd-extractor`, `/ai/resume-analyzer`, `/ai/smart-search` routes inside `ProtectedRoute` + `Layout`.
+- `frontend/src/components/layout/Navbar.jsx` & `frontend/src/utils/accessControl.js` — Added page titles and fallback route entry for the 4 new pages.
+
+---
+
+## **4. API Endpoints Added**
+
+| Method | Endpoint                      | Purpose                                                   | Permission                                  |
+| ------ | ----------------------------- | --------------------------------------------------------- | ------------------------------------------- |
+| `GET`  | `/api/ai/status`              | Gemini config status, feature flags, daily quota & cost   | `use_ai_hub` / `manage_automations`         |
+| `GET`  | `/api/ai/candidates`          | Candidate list for Resume Analyzer selector               | `use_ai_hub` / `manage_automations`         |
+| `GET`  | `/api/ai/history`             | Recent AI analysis history                                | `use_ai_hub` / `manage_automations`         |
+| `POST` | `/api/ai/tech-finder`         | **AI Technology Finder**                                  | `use_ai_hub` + `AI_TECH_FINDER_ENABLED`     |
+| `POST` | `/api/ai/jd-extractor`        | **AI JD Extractor**                                       | `use_ai_hub` + `AI_JD_EXTRACTOR_ENABLED`    |
+| `POST` | `/api/ai/resume-analyzer`     | **AI Resume Analyzer** (DB resume PDF/TXT or pasted text) | `use_ai_hub` + `AI_RESUME_ANALYZER_ENABLED` |
+| `POST` | `/api/ai/smart-search`        | **Smart Candidate Search**                                | `use_ai_hub` + `AI_SMART_SEARCH_ENABLED`    |
+| `GET`  | `/api/automations`            | Automation rules list (foundation)                        | `manage_automations`                        |
+| `GET`  | `/api/automations/executions` | Automation execution history (foundation)                 | `manage_automations`                        |
+
+---
+
+## **5. Dependencies, Environment Variables & Configuration Steps**
+
+- **Backend dependencies installed**: `@google/genai` (`^3.6.1`), `pdf-parse` (`^2.4.5`).
+- **Environment variables** (add to `backend/.env` — never commit real keys):  &#x20;
+
+  env
+
+  GEMINI_API_KEY=your_google_gemini_api_key
+
+  GEMINI_MODEL=gemini-2.5-flash
+
+  AI_HUB_ENABLED=true
+
+  AI_TECH_FINDER_ENABLED=true
+
+  AI_JD_EXTRACTOR_ENABLED=true
+
+  AI_RESUME_ANALYZER_ENABLED=true
+
+  AI_SMART_SEARCH_ENABLED=true
+
+  AI_DAILY_LIMIT_PER_USER=50
+
+  AI_RATE_LIMIT_PER_MIN=12
+
+  AI_REQUEST_TIMEOUT_MS=25000
+
+  AI_CACHE_TTL_MINUTES=60
+- **Step-by-step setup**:     &#x20;
+  1. Add `GEMINI_API_KEY` to `backend/.env`.
+  2. Register the new permissions idempotently (from `backend/`):  &#x20;
+
+     powershell
+
+     node scripts/initUserManagement.js
+  3. Assign `use_ai_hub` (and `manage_automations` for admins) to any non-Admin roles in **User Management → Permission** if needed (Admin already has full access).
+  4. Start backend (`npm run dev` in `backend/`) and frontend (`npm run dev` in `frontend/`).
+
+---
+
+## **6. Actual Test Results**
+
+1. **Frontend Production Build** (`Set-Location frontend; npm run build`):     &#x20;
+   - **Result**: Passed (`vite build` exit code `0`, `997 modules transformed`, built in `891ms`).
+2. **PDF Resume Text Extraction** (`pdf-parse` v2 against `backend/uploads/1795631133429-GOPI-RESUME.pdf`):     &#x20;
+   - **Result**: Passed (`7379` characters extracted).
+3. **Backend AI Endpoints against live MongoDB Atlas** (with `GEMINI_API_KEY` unset):     &#x20;
+   - `GET /api/ai/status` → `200`, `success: true`, `geminiConfigured: false`
+   - `GET /api/ai/candidates` → `200`, `success: true`, `count: 2`
+   - `POST /api/ai/smart-search` (`"Java or React candidates"`) → `200`, `success: true`, `found: 1`, `parser: rule-based-fallback`
+   - `POST /api/ai/tech-finder`, `POST /api/ai/jd-extractor`, `POST /api/ai/resume-analyzer` → `503` with clear configuration message (`GEMINI_API_KEY is not configured in backend/.env...`), zero crashes.
+
+Once you add `GEMINI_API_KEY` to `backend/.env` and test these 4 tools, let me know when you approve proceeding to the next batch of AI & Automation features (e.g., **AI Resume Parser**, **AI Interview Preparation**, **Smart Email Assistant**, **AI Duplicate Detection**).
