@@ -21,6 +21,10 @@ import Payroll from './pages/Payroll';
 import Attendance from './pages/Attendance';
 import SystemLogs from './pages/SystemLogs';
 import AccountPage from './pages/AccountPage';
+import TechFinderPage from './modules/AIAutomation/pages/TechFinderPage';
+import JDExtractorPage from './modules/AIAutomation/pages/JDExtractorPage';
+import ResumeAnalyzerPage from './modules/AIAutomation/pages/ResumeAnalyzerPage';
+import SmartSearchPage from './modules/AIAutomation/pages/SmartSearchPage';
 
 import NotFound from './pages/NotFound';
 
@@ -123,6 +127,31 @@ const App = () => {
             <Route path="/permissions" element={
               <ProtectedRoute permissions={['manage_roles']}>
                 <Layout><PermissionPage /></Layout>
+              </ProtectedRoute>
+            } />
+
+            {/* AI & Automation Hub */}
+            <Route path="/ai/tech-finder" element={
+              <ProtectedRoute permissions={['use_ai_hub', 'manage_automations']}>
+                <Layout><TechFinderPage /></Layout>
+              </ProtectedRoute>
+            } />
+
+            <Route path="/ai/jd-extractor" element={
+              <ProtectedRoute permissions={['use_ai_hub', 'manage_automations']}>
+                <Layout><JDExtractorPage /></Layout>
+              </ProtectedRoute>
+            } />
+
+            <Route path="/ai/resume-analyzer" element={
+              <ProtectedRoute permissions={['use_ai_hub', 'manage_automations']}>
+                <Layout><ResumeAnalyzerPage /></Layout>
+              </ProtectedRoute>
+            } />
+
+            <Route path="/ai/smart-search" element={
+              <ProtectedRoute permissions={['use_ai_hub', 'manage_automations']}>
+                <Layout><SmartSearchPage /></Layout>
               </ProtectedRoute>
             } />
   

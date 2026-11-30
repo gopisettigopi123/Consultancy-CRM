@@ -38,6 +38,8 @@ const dashboardRoutes = require('./routes/dashboardRoutes');
 const userManagementRoutes = require('./routes/userManagementRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
 const activityLogRoutes = require('./routes/activityLogRoutes');
+const aiRoutes = require('./routes/aiRoutes');
+const automationRoutes = require('./routes/automationRoutes');
 
 // Mount routers
 app.use('/api/auth', authRoutes);
@@ -51,6 +53,8 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/user-management', userManagementRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/activity-logs', activityLogRoutes);
+app.use('/api/ai', aiRoutes);
+app.use('/api/automations', automationRoutes);
 
 // Error Handler Middleware
 app.use((err, req, res, next) => {

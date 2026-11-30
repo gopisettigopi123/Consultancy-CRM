@@ -17,6 +17,10 @@ const pageTitles = {
   '/submissions': 'Submissions',
   '/users': 'User Management',
   '/permissions': 'Roles & Permissions',
+  '/ai/tech-finder': 'AI Technology Finder',
+  '/ai/jd-extractor': 'AI JD Extractor',
+  '/ai/resume-analyzer': 'AI Resume Analyzer',
+  '/ai/smart-search': 'Smart Candidate Search',
 };
 
 const Navbar = ({ onToggleSidebar }) => {

@@ -47,6 +47,11 @@ const permissionsData = [
     { name: 'Manage Users', slug: 'manage_users', module: 'Admin' },
     { name: 'Manage Roles', slug: 'manage_roles', module: 'Admin' },
     { name: 'View System Logs', slug: 'view_logs', module: 'Admin' },
+
+    // AI & Automation Hub
+    { name: 'Use AI & Automation Hub', slug: 'use_ai_hub', module: 'AI & Automation' },
+    { name: 'View AI Analysis History', slug: 'view_ai_history', module: 'AI & Automation' },
+    { name: 'Manage Automations', slug: 'manage_automations', module: 'AI & Automation' },
 ];
 
 const initDB = async () => {
@@ -89,7 +94,7 @@ const initDB = async () => {
 
         // Admin Team Role (usually same as Admin or slightly restricted, let's give full for now as per "Admin Team")
         let adminTeamRole = await Role.findOne({ name: 'Admin Team' });
-        if (!adminTeamRole) {
+        if (!adminTeamRole) {   
             adminTeamRole = await Role.create({
                 name: 'Admin Team',
                 description: 'Administrative staff with full access',

@@ -39,6 +39,7 @@ const ROUTE_PRIORITY = [
   { path: '/users', label: 'User Management', permissions: ['manage_users'] },
   { path: '/permissions', label: 'Permissions', permissions: ['manage_roles'] },
   { path: '/system-logs', label: 'System Logs', permissions: ['view_logs'] },
+  { path: '/ai/tech-finder', label: 'AI & Automation', permissions: ['use_ai_hub', 'manage_automations'] },
 ];
 
 /**
