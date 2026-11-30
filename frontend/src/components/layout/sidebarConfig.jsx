@@ -23,14 +23,6 @@ export const navGroups = [
     permissions: ['view_dashboard'],
   },
   {
-    category: 'Training Team',
-    icon: <MdSchool />,
-    items: [
-      { label: 'Training', to: '/training', icon: <MdSchool />, permissions: ['view_training', 'manage_training'] },
-      { label: 'Mock Interviews', to: '/mocks', icon: <MdQuiz />, permissions: ['view_mocks', 'manage_mocks'] },
-    ],
-  },
-  {
     category: 'Marketing Team',
     icon: <MdCampaign />,
     items: [
@@ -38,6 +30,14 @@ export const navGroups = [
       { label: 'Vendors', to: '/vendors', icon: <MdBusiness />, permissions: ['view_vendors', 'manage_vendors'] },
       { label: 'Marketing', to: '/marketing', icon: <MdCampaign />, permissions: ['view_marketing', 'manage_marketing'] },
       { label: 'Submissions', to: '/submissions', icon: <MdSend />, permissions: ['view_submissions', 'manage_submissions'] },
+    ],
+  },
+  {
+    category: 'Training Team',
+    icon: <MdSchool />,
+    items: [
+      { label: 'Training', to: '/training', icon: <MdSchool />, permissions: ['view_training', 'manage_training'] },
+      { label: 'Mock Interviews', to: '/mocks', icon: <MdQuiz />, permissions: ['view_mocks', 'manage_mocks'] },
     ],
   },
   {

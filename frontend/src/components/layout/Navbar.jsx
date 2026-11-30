@@ -3,8 +3,9 @@ import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useCompany } from '../../context/CompanyContext';
-import { MdNotifications, MdBusiness, MdMenu, MdLightMode, MdDarkMode, MdCorporateFare } from 'react-icons/md';
+import { MdBusiness, MdMenu, MdLightMode, MdDarkMode, MdCorporateFare } from 'react-icons/md';
 import ProfileModal from '../ui/ProfileModal';
+import NotificationPanel from '../ui/NotificationPanel';
 
 const pageTitles = {
   '/': 'Dashboard',
@@ -82,10 +83,7 @@ const Navbar = ({ onToggleSidebar }) => {
           {ThemeIcon}
         </button>
 
-        <button className="btn-icon" title="View Notifications" style={{ position: 'relative' }}>
-          <MdNotifications size={20} />
-          <span className="notification-badge">3</span>
-        </button>
+        <NotificationPanel />
         <div 
             className="user-badge" 
             style={{ cursor: 'pointer', padding: '4px' }} 

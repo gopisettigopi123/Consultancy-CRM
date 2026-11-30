@@ -161,8 +161,7 @@ const Sidebar = ({ isOpen, onClose }) => {
         </div>
         <button
           onClick={handleLogout}
-          className="btn-icon d-flex align-items-center justify-content-center gap-2"
-          style={{ width: '100%', borderRadius: 8, padding: '8px', fontSize: '0.85rem', background: 'transparent' }}
+          className="sidebar-logout-btn d-flex align-items-center justify-content-center gap-2"
         >
           <MdLogout size={16} /> Logout
         </button>
