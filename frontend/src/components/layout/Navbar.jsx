@@ -15,12 +15,17 @@ const pageTitles = {
   '/marketing': 'Marketing',
   '/vendors': 'Vendors',
   '/submissions': 'Submissions',
+  '/employees': 'Employees',
+  '/attendance': 'Attendance',
+  '/payroll': 'Payroll',
+  '/balance': 'Balance',
   '/users': 'User Management',
   '/permissions': 'Roles & Permissions',
   '/ai/tech-finder': 'AI Technology Finder',
   '/ai/jd-extractor': 'AI JD Extractor',
   '/ai/resume-analyzer': 'AI Resume Analyzer',
   '/ai/smart-search': 'Smart Candidate Search',
+  '/system-logs': 'System_Logs',
 };
 
 const Navbar = ({ onToggleSidebar }) => {
