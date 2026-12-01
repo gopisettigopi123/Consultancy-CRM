@@ -88,4 +88,19 @@ export const deletePayment = (id) => API.delete(`/payments/${id}`);
 // Activity Logs
 export const getActivityLogs = () => API.get('/activity-logs');
 
+// HR (Employees, Attendance, Payroll)
+export const getEmployees = () => API.get('/hr/employees');
+export const createEmployee = (data) => API.post('/hr/employees', data);
+export const updateEmployee = (id, data) => API.put(`/hr/employees/${id}`, data);
+export const deleteEmployee = (id) => API.delete(`/hr/employees/${id}`);
+
+export const getAttendance = () => API.get('/hr/attendance');
+export const createAttendance = (data) => API.post('/hr/attendance', data);
+export const deleteAttendance = (id) => API.delete(`/hr/attendance/${id}`);
+
+export const getPayrolls = () => API.get('/hr/payroll');
+export const createPayroll = (data) => API.post('/hr/payroll', data);
+export const updatePayroll = (id, data) => API.put(`/hr/payroll/${id}`, data);
+export const deletePayroll = (id) => API.delete(`/hr/payroll/${id}`);
+
 export default API;
