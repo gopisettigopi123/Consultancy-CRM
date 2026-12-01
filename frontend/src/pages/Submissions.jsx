@@ -69,7 +69,19 @@ const Submissions = () => {
       if (editing) await updateSubmission(editing._id, form);
       else await createSubmission(form);
       setShowModal(false); fetchData();
-    } catch (e) { alert(e.response?.data?.error || 'Save failed'); }
+    } catch (e) {
+      if (e.response?.status === 409 && e.response?.data?.duplicate) {
+        const proceed = window.confirm(`${e.response.data.error}\n\nDo you still want to submit anyway?`);
+        if (proceed) {
+          await createSubmission({ ...form, forceCreate: true });
+          setShowModal(false);
+          fetchData();
+          return;
+        }
+      } else {
+        alert(e.response?.data?.error || 'Save failed');
+      }
+    }
     finally { setSaving(false); }
   };
 

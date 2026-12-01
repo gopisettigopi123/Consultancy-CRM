@@ -17,8 +17,55 @@ exports.getAllSubmissions = async (req, res) => {
     }
 };
 
+const escapeRegex = (str = '') => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const findDuplicateSubmission = async ({ candidate, vendor, clientName }) => {
+    if (!candidate) return null;
+    const orClauses = [];
+    if (vendor) orClauses.push({ vendor });
+    if (clientName && clientName.trim()) {
+        orClauses.push({ clientName: { $regex: `^${escapeRegex(clientName.trim())}$`, $options: 'i' } });
+    }
+    if (orClauses.length === 0) return null;
+
+    return Submission.findOne({
+        candidate,
+        $or: orClauses,
+    })
+        .populate('candidate', 'fullName')
+        .populate('vendor', 'vendorName vendorCompany')
+        .lean();
+};
+
+exports.checkDuplicateSubmission = async (req, res) => {
+    try {
+        const { candidate, vendor, clientName } = req.query;
+        const existing = await findDuplicateSubmission({ candidate, vendor, clientName });
+        res.json({
+            success: true,
+            duplicate: Boolean(existing),
+            existingSubmission: existing,
+        });
+    } catch (error) {
+        res.status(500).json({ success: false, error: error.message });
+    }
+};
+
 exports.createSubmission = async (req, res) => {
     try {
+        const { candidate, vendor, clientName, forceCreate } = req.body;
+        if (!forceCreate) {
+            const existing = await findDuplicateSubmission({ candidate, vendor, clientName });
+            if (existing) {
+                return res.status(409).json({
+                    success: false,
+                    duplicate: true,
+                    existingSubmission: existing,
+                    error: `Duplicate submission detected: ${existing.candidate?.fullName || 'This candidate'} was already submitted to ${existing.clientName} (${existing.status}).`,
+                });
+            }
+        }
+
         const data = await Submission.create(req.body);
         res.status(201).json({ success: true, data });
     } catch (error) {

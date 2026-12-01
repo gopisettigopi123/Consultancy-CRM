@@ -41,6 +41,8 @@ const activityLogRoutes = require('./routes/activityLogRoutes');
 const aiRoutes = require('./routes/aiRoutes');
 const automationRoutes = require('./routes/automationRoutes');
 const hrRoutes = require('./routes/hrRoutes');
+const jobRequirementRoutes = require('./routes/jobRequirementRoutes');
+const interviewRoutes = require('./routes/interviewRoutes');
 
 // Mount routers
 app.use('/api/auth', authRoutes);
@@ -57,6 +59,8 @@ app.use('/api/activity-logs', activityLogRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/automations', automationRoutes);
 app.use('/api/hr', hrRoutes);
+app.use('/api/requirements', jobRequirementRoutes);
+app.use('/api/interviews', interviewRoutes);
 
 // Error Handler Middleware
 app.use((err, req, res, next) => {

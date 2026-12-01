@@ -20,6 +20,9 @@ import {
   MdManageSearch,
   MdAdminPanelSettings,
   MdEventAvailable,
+  MdWorkOutline,
+  MdEvent,
+  MdPersonSearch,
 } from 'react-icons/md';
 
 export const navSections = [
@@ -42,9 +45,11 @@ export const navSections = [
         icon: <MdCampaign />,
         items: [
           { label: 'Candidates', to: '/candidates', icon: <MdPeople />, permissions: ['view_candidates', 'manage_candidates'] },
+          { label: 'Job Requirements', to: '/requirements', icon: <MdWorkOutline />, permissions: ['view_marketing', 'manage_marketing', 'view_submissions', 'manage_submissions'] },
           { label: 'Vendors', to: '/vendors', icon: <MdBusiness />, permissions: ['view_vendors', 'manage_vendors'] },
           { label: 'Candidate Marketing', to: '/marketing', icon: <MdCampaign />, permissions: ['view_marketing', 'manage_marketing'] },
           { label: 'Submissions', to: '/submissions', icon: <MdSend />, permissions: ['view_submissions', 'manage_submissions'] },
+          { label: 'Interview Calendar', to: '/interviews', icon: <MdEvent />, permissions: ['view_submissions', 'manage_submissions', 'view_training', 'manage_training'] },
         ],
       },
       {
@@ -79,6 +84,7 @@ export const navSections = [
           { label: 'AI JD Extractor', to: '/ai/jd-extractor', icon: <MdDescription />, permissions: ['use_ai_hub', 'manage_automations'] },
           { label: 'AI Resume Analyzer', to: '/ai/resume-analyzer', icon: <MdFactCheck />, permissions: ['use_ai_hub', 'manage_automations'] },
           { label: 'Smart Candidate Search', to: '/ai/smart-search', icon: <MdManageSearch />, permissions: ['use_ai_hub', 'manage_automations'] },
+          { label: 'AI JD-to-Candidate Match', to: '/ai/jd-match', icon: <MdPersonSearch />, permissions: ['use_ai_hub', 'manage_automations'] },
         ],
       },
     ],

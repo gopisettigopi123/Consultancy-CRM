@@ -10,6 +10,7 @@ const {
     runJDExtractor,
     runResumeAnalyzer,
     runSmartCandidateSearch,
+    matchJDCandidates,
 } = require('../controllers/aiController');
 
 const AI_ACCESS = ['use_ai_hub', 'manage_automations'];
@@ -25,5 +26,6 @@ router.post('/tech-finder', requireFeatureFlag('tech_finder'), aiRateAndQuotaGua
 router.post('/jd-extractor', requireFeatureFlag('jd_extractor'), aiRateAndQuotaGuard, runJDExtractor);
 router.post('/resume-analyzer', requireFeatureFlag('resume_analyzer'), aiRateAndQuotaGuard, runResumeAnalyzer);
 router.post('/smart-search', requireFeatureFlag('smart_search'), aiRateAndQuotaGuard, runSmartCandidateSearch);
+router.post('/match-jd-candidates', matchJDCandidates);
 
 module.exports = router;

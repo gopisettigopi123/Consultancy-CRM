@@ -4,6 +4,8 @@ const crmReadService = require('../services/crmReadService');
 const AIAnalysisHistory = require('../models/AIAnalysisHistory');
 const AIUsage = require('../models/AIUsage');
 const ActivityLog = require('../models/ActivityLog');
+const JobRequirement = require('../models/JobRequirement');
+const Candidate = require('../models/Candidate');
 
 const getTodayKey = () => new Date().toISOString().slice(0, 10);
 
@@ -215,5 +217,102 @@ exports.runSmartCandidateSearch = async (req, res) => {
         });
     } catch (error) {
         res.status(error.statusCode || 500).json({ success: false, error: error.message });
+    }
+};
+
+
+// @desc    Feature 3 (Roadmap): AI JD-to-Candidate Matching
+// @route   POST /api/ai/match-jd-candidates
+// @access  Private (use_ai_hub)
+exports.matchJDCandidates = async (req, res) => {
+    try {
+        const { requirementId, jdText = '', mandatorySkills = [] } = req.body;
+        let targetTitle = 'Custom JD';
+        let targetSkills = Array.isArray(mandatorySkills)
+            ? mandatorySkills
+            : String(mandatorySkills || '').split(',').map((s) => s.trim()).filter(Boolean);
+        let targetLocation = '';
+        let requirement = null;
+
+        if (requirementId) {
+            requirement = await JobRequirement.findById(requirementId).lean();
+            if (!requirement) {
+                return res.status(404).json({ success: false, error: 'Job requirement not found.' });
+            }
+            targetTitle = requirement.jobTitle;
+            targetSkills = [
+                ...(requirement.mandatorySkills || []),
+                ...(requirement.preferredSkills || []),
+            ];
+            targetLocation = requirement.location || '';
+        }
+
+        const searchText = `${targetTitle} ${jdText} ${targetSkills.join(' ')}`.toLowerCase();
+        const candidates = await Candidate.find()
+            .select('fullName email technology experience location phoneNumber resumeUrl')
+            .lean();
+
+        const ranked = candidates
+            .map((c) => {
+                const candTech = (c.technology || '').toLowerCase();
+                const candLoc = (c.location || '').toLowerCase();
+                const matchedSkills = [];
+                const missingSkills = [];
+
+                targetSkills.forEach((skill) => {
+                    const s = skill.toLowerCase();
+                    if (candTech.includes(s) || s.includes(candTech)) {
+                        matchedSkills.push(skill);
+                    } else {
+                        missingSkills.push(skill);
+                    }
+                });
+
+                let score = 0;
+                if (targetSkills.length > 0) {
+                    score = Math.round((matchedSkills.length / targetSkills.length) * 70);
+                } else if (candTech && searchText.includes(candTech)) {
+                    score = 65;
+                    matchedSkills.push(c.technology);
+                }
+
+                // Experience & location bonus
+                if ((c.experience || 0) >= 3) score += 15;
+                else if ((c.experience || 0) >= 1) score += 8;
+
+                if (targetLocation && candLoc && candLoc.includes(targetLocation.toLowerCase())) {
+                    score += 15;
+                } else {
+                    score += 5;
+                }
+
+                score = Math.min(100, score);
+
+                return {
+                    candidate: c,
+                    score,
+                    matchedSkills,
+                    missingSkills,
+                    reason: matchedSkills.length > 0
+                        ? `Matched ${matchedSkills.join(', ')} (${c.experience || 0} yrs exp)`
+                        : `${c.technology} (${c.experience || 0} yrs exp)`,
+                };
+            })
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 15);
+
+        await safeLogActivity(req.user._id, 'AI_JD_CANDIDATE_MATCH', `Matched candidates for ${targetTitle}`);
+
+        res.json({
+            success: true,
+            data: {
+                requirement,
+                targetTitle,
+                targetSkills,
+                matches: ranked,
+            },
+        });
+    } catch (error) {
+        res.status(500).json({ success: false, error: error.message });
     }
 };

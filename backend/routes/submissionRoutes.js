@@ -1,7 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const { protect, authorize } = require('../middlewares/authMiddleware');
-const { getAllSubmissions, createSubmission, updateSubmission, getSubmissionsByCandidate } = require('../controllers/submissionController');
+const { getAllSubmissions, createSubmission, updateSubmission, getSubmissionsByCandidate, checkDuplicateSubmission } = require('../controllers/submissionController');
+
+router.get('/check-duplicate', protect, authorize('Admin', 'Marketing Team'), checkDuplicateSubmission);
 
 router.route('/')
     .get(protect, authorize('Admin', 'Marketing Team'), getAllSubmissions)

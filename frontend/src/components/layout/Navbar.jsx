@@ -15,6 +15,8 @@ const pageTitles = {
   '/marketing': 'Marketing',
   '/vendors': 'Vendors',
   '/submissions': 'Submissions',
+  '/requirements': 'Job Requirements',
+  '/interviews': 'Interview Calendar',
   '/employees': 'Employees',
   '/attendance': 'Attendance',
   '/payroll': 'Payroll',

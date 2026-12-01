@@ -25,6 +25,9 @@ import TechFinderPage from './modules/AIAutomation/pages/TechFinderPage';
 import JDExtractorPage from './modules/AIAutomation/pages/JDExtractorPage';
 import ResumeAnalyzerPage from './modules/AIAutomation/pages/ResumeAnalyzerPage';
 import SmartSearchPage from './modules/AIAutomation/pages/SmartSearchPage';
+import JDCandidateMatchPage from './modules/AIAutomation/pages/JDCandidateMatchPage';
+import JobRequirements from './pages/JobRequirements';
+import InterviewCalendar from './pages/InterviewCalendar';
 
 import NotFound from './pages/NotFound';
 
@@ -81,6 +84,18 @@ const App = () => {
             <Route path="/submissions" element={
               <ProtectedRoute permissions={['view_submissions', 'manage_submissions']}>
                 <Layout><Submissions /></Layout>
+              </ProtectedRoute>
+            } />
+
+            <Route path="/requirements" element={
+              <ProtectedRoute permissions={['view_marketing', 'manage_marketing', 'view_submissions', 'manage_submissions']}>
+                <Layout><JobRequirements /></Layout>
+              </ProtectedRoute>
+            } />
+
+            <Route path="/interviews" element={
+              <ProtectedRoute permissions={['view_submissions', 'manage_submissions', 'view_training', 'manage_training']}>
+                <Layout><InterviewCalendar /></Layout>
               </ProtectedRoute>
             } />
 
@@ -152,6 +167,12 @@ const App = () => {
             <Route path="/ai/smart-search" element={
               <ProtectedRoute permissions={['use_ai_hub', 'manage_automations']}>
                 <Layout><SmartSearchPage /></Layout>
+              </ProtectedRoute>
+            } />
+
+            <Route path="/ai/jd-match" element={
+              <ProtectedRoute permissions={['use_ai_hub', 'manage_automations']}>
+                <Layout><JDCandidateMatchPage /></Layout>
               </ProtectedRoute>
             } />
   
