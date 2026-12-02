@@ -34,4 +34,6 @@ const mockInterviewSchema = new mongoose.Schema({
     timestamps: true,
 });
 
+mockInterviewSchema.index({ company: 1, status: 1 });
+
 module.exports = mongoose.model('MockInterview', mockInterviewSchema);

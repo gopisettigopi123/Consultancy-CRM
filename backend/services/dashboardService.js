@@ -8,46 +8,85 @@ const User = require('../models/User');
 const Role = require('../models/Role');
 const { withCompany, companyMatchStage } = require('../utils/companyScope');
 
-const count = (Model, filter, company) => Model.countDocuments(withCompany(filter, company));
+const measuredQuery = async (name, operation) => {
+    const startedAt = process.hrtime.bigint();
+    try {
+        return await operation();
+    } finally {
+        const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
+        console.info(`[Dashboard DB] ${name}: ${elapsedMs.toFixed(2)}ms`);
+    }
+};
 
 const getStats = async (company) => {
-    const totalCandidates = await count(Candidate, {}, company);
-    const candidatesInTraining = await count(Training, {}, company);
-    const candidatesInMarketing = await count(Marketing, {}, company);
+    const startedAt = process.hrtime.bigint();
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const todayEnd = new Date(todayStart);
+    todayEnd.setDate(todayEnd.getDate() + 1);
 
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-    const end = new Date();
-    end.setHours(23, 59, 59, 999);
+    const monthStart = new Date(todayStart);
+    monthStart.setMonth(monthStart.getMonth() - 5);
+    monthStart.setDate(1);
 
-    const totalSubmissionsToday = await count(Submission, {
-        submissionDate: { $gte: start, $lt: end },
-    }, company);
+    const submissionMatch = withCompany({}, company);
+    const submissionPipeline = [];
+    if (Object.keys(submissionMatch).length) submissionPipeline.push({ $match: submissionMatch });
+    submissionPipeline.push({
+        $facet: {
+            totals: [{
+                $group: {
+                    _id: null,
+                    totalSubmissions: { $sum: 1 },
+                    interviewScheduled: { $sum: { $cond: [{ $eq: ['$status', 'Interview Scheduled'] }, 1, 0] } },
+                    selectedCount: { $sum: { $cond: [{ $eq: ['$status', 'Selected'] }, 1, 0] } },
+                    rejectedCount: { $sum: { $cond: [{ $eq: ['$status', 'Rejected'] }, 1, 0] } },
+                    submittedCount: { $sum: { $cond: [{ $eq: ['$status', 'Submitted'] }, 1, 0] } },
+                },
+            }],
+            today: [
+                { $match: { submissionDate: { $gte: todayStart, $lt: todayEnd } } },
+                { $count: 'total' },
+            ],
+            monthly: [
+                { $match: { submissionDate: { $gte: monthStart } } },
+                {
+                    $group: {
+                        _id: {
+                            year: { $year: '$submissionDate' },
+                            month: { $month: '$submissionDate' },
+                        },
+                        submissions: { $sum: 1 },
+                        placements: { $sum: { $cond: [{ $eq: ['$status', 'Selected'] }, 1, 0] } },
+                    },
+                },
+                { $sort: { '_id.year': 1, '_id.month': 1 } },
+            ],
+        },
+    });
 
-    const interviewScheduled = await count(Submission, { status: 'Interview Scheduled' }, company);
-    const selectedCount = await count(Submission, { status: 'Selected' }, company);
-    const rejectedCount = await count(Submission, { status: 'Rejected' }, company);
-    const totalSubmissions = await count(Submission, {}, company);
-    const submittedCount = await count(Submission, { status: 'Submitted' }, company);
-    const totalVendors = await count(Vendor, {}, company);
-    const totalMocks = await count(Mock, {}, company);
-    const mocksPassed = await count(Mock, { status: 'Pass' }, company);
-    const mocksFailed = await count(Mock, { status: 'Fail' }, company);
-
+    const mockPipeline = [];
     const mockMatch = companyMatchStage(company);
-    const avgPipeline = [];
-    if (mockMatch) avgPipeline.push(mockMatch);
-    avgPipeline.push({ $group: { _id: null, average: { $avg: '$score' } } });
-    const avgMockScore = await Mock.aggregate(avgPipeline);
+    if (mockMatch) mockPipeline.push(mockMatch);
+    mockPipeline.push({
+        $group: {
+            _id: null,
+            totalMocks: { $sum: 1 },
+            mocksPassed: { $sum: { $cond: [{ $eq: ['$status', 'Pass'] }, 1, 0] } },
+            mocksFailed: { $sum: { $cond: [{ $eq: ['$status', 'Fail'] }, 1, 0] } },
+            avgMockScore: { $avg: '$score' },
+        },
+    });
 
     const marketingPipeline = [];
     const marketingMatch = companyMatchStage(company);
     if (marketingMatch) marketingPipeline.push(marketingMatch);
-    marketingPipeline.push({ $group: { _id: null, total: { $sum: '$vendorSubmissionCount' } } });
-    const totalMarketingSubmissions = await Marketing.aggregate(marketingPipeline);
-
-    const totalUsers = await User.countDocuments();
-    const totalRoles = await Role.countDocuments();
+    marketingPipeline.push({
+        $group: {
+            _id: null,
+            total: { $sum: '$vendorSubmissionCount' },
+        },
+    });
 
     const techPipeline = [];
     const candidateMatch = companyMatchStage(company);
@@ -57,11 +96,68 @@ const getStats = async (company) => {
         { $sort: { count: -1 } },
         { $limit: 8 }
     );
-    const techBreakdown = await Candidate.aggregate(techPipeline);
+
+    const [
+        submissionResult,
+        mockResult,
+        marketingResult,
+        candidateCount,
+        trainingCount,
+        marketingCount,
+        vendorCount,
+        techBreakdown,
+        totalUsers,
+        totalRoles,
+    ] = await Promise.all([
+        measuredQuery('submission facet', () => Submission.aggregate(submissionPipeline)),
+        measuredQuery('mock statistics', () => Mock.aggregate(mockPipeline)),
+        measuredQuery('marketing totals', () => Marketing.aggregate(marketingPipeline)),
+        measuredQuery('candidate count', () => Candidate.countDocuments(withCompany({}, company))),
+        measuredQuery('training count', () => Training.countDocuments(withCompany({}, company))),
+        measuredQuery('marketing count', () => Marketing.countDocuments(withCompany({}, company))),
+        measuredQuery('vendor count', () => Vendor.countDocuments(withCompany({}, company))),
+        measuredQuery('technology breakdown', () => Candidate.aggregate(techPipeline)),
+        measuredQuery('user count', () => User.countDocuments()),
+        measuredQuery('role count', () => Role.countDocuments()),
+    ]);
+
+    const submissionStats = submissionResult[0]?.totals?.[0] || {};
+    const interviewScheduled = submissionStats.interviewScheduled || 0;
+    const selectedCount = submissionStats.selectedCount || 0;
+    const rejectedCount = submissionStats.rejectedCount || 0;
+    const submittedCount = submissionStats.submittedCount || 0;
+    const totalSubmissions = submissionStats.totalSubmissions || 0;
+    const totalSubmissionsToday = submissionResult[0]?.today?.[0]?.total || 0;
+
+    const mockStats = mockResult[0] || {};
+    const mocksPassed = mockStats.mocksPassed || 0;
+    const mocksFailed = mockStats.mocksFailed || 0;
+    const totalMocks = mockStats.totalMocks || 0;
+    const avgMockScore = mockStats.avgMockScore?.toFixed(1) || '0';
+
+    const monthlyRows = new Map(
+        (submissionResult[0]?.monthly || []).map((row) => [
+            `${row._id.year}-${row._id.month}`,
+            row,
+        ])
+    );
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthlyStats = [];
+    for (let offset = 5; offset >= 0; offset -= 1) {
+        const date = new Date(todayStart);
+        date.setMonth(date.getMonth() - offset);
+        const key = `${date.getFullYear()}-${date.getMonth() + 1}`;
+        const row = monthlyRows.get(key);
+        monthlyStats.push({
+            month: monthNames[date.getMonth()],
+            submissions: row?.submissions || 0,
+            placements: row?.placements || 0,
+        });
+    }
 
     const distribution = [
-        { name: 'Training', value: candidatesInTraining },
-        { name: 'Marketing', value: candidatesInMarketing },
+        { name: 'Training', value: trainingCount },
+        { name: 'Marketing', value: marketingCount },
         { name: 'Interviews', value: interviewScheduled },
         { name: 'Selected', value: selectedCount },
         { name: 'Rejected', value: rejectedCount },
@@ -74,37 +170,31 @@ const getStats = async (company) => {
         { name: 'Rejected', value: rejectedCount },
     ].filter((item) => item.value > 0);
 
-    const monthlyStats = [
-        { month: 'Oct', submissions: 15, placements: 2 },
-        { month: 'Nov', submissions: 22, placements: 4 },
-        { month: 'Dec', submissions: 18, placements: 3 },
-        { month: 'Jan', submissions: 28, placements: 5 },
-        { month: 'Feb', submissions: 35, placements: 6 },
-        { month: 'Mar', submissions: totalSubmissions, placements: selectedCount },
-    ];
-
     const mockPerformance = [
         { name: 'Passed', value: mocksPassed },
         { name: 'Failed', value: mocksFailed },
     ].filter((item) => item.value > 0);
 
+    const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
+    console.info(`[Dashboard Service] total: ${elapsedMs.toFixed(2)}ms`);
+
     return {
-        totalCandidates,
-        candidatesInTraining,
-        candidatesInMarketing,
+        totalCandidates: candidateCount,
+        candidatesInTraining: trainingCount,
+        candidatesInMarketing: marketingCount,
         totalSubmissionsToday,
         interviewScheduled,
-        totalVendors,
+        totalVendors: vendorCount,
         totalMocks,
         totalUsers,
         totalRoles,
         mocksPassed,
         mocksFailed,
-        avgMockScore: avgMockScore[0]?.average?.toFixed(1) || '0',
+        avgMockScore,
         totalSubmissions,
         selectedCount,
         rejectedCount,
-        totalMarketingSubmissions: totalMarketingSubmissions[0]?.total || 0,
+        totalMarketingSubmissions: marketingResult[0]?.total || 0,
         distribution,
         submissionBreakdown,
         monthlyStats,

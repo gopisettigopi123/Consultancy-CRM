@@ -49,4 +49,8 @@ const candidateSchema = new mongoose.Schema({
     timestamps: true,
 });
 
+candidateSchema.index({ company: 1, technology: 1 });
+candidateSchema.index({ company: 1, location: 1 });
+candidateSchema.index({ company: 1, createdAt: -1 });
+
 module.exports = mongoose.model('Candidate', candidateSchema);

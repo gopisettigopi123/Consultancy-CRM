@@ -35,4 +35,7 @@ const submissionSchema = new mongoose.Schema({
     timestamps: true,
 });
 
+submissionSchema.index({ company: 1, status: 1 });
+submissionSchema.index({ company: 1, submissionDate: -1 });
+
 module.exports = mongoose.model('Submission', submissionSchema);

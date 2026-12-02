@@ -9,13 +9,11 @@ const os = require('os');
 // Load env vars
 dotenv.config();
 
-// Connect to database
-connectDB();
-
 const app = express();
 
 // Middleware
 app.use(express.json());
+app.use(require('./middlewares/requestTimingMiddleware'));
 app.use(require('./middlewares/companyMiddleware'));
 // app.use(cors());
 app.use(cors({
@@ -85,31 +83,41 @@ const getLocalIP = () => {
 const PORT = process.env.PORT || 5000;
 const HOST = '0.0.0.0';
 
-const server = app.listen(PORT, HOST, () => {
-    const localIP = getLocalIP();
-    console.log('\n' + '🚀'.repeat(20));
-    console.log(`  RECRUITMENT CRM STARTED`);
-    console.log('  ' + '-'.repeat(20));
-    console.log(`  Local:   http://localhost:${PORT}`);
-    if (localIP) {
-        console.log(`  Network: http://${localIP}:${PORT}`);
-        console.log(`\n  📱 To access from another device:`);
-        console.log(`  Open http://${localIP}:${PORT} on your phone/tablet`);
-    } else {
-        console.log(`  Network: Could not detect local IPv4 address`);
-    }
-    console.log('🚀'.repeat(20) + '\n');
-});
+const startServer = async () => {
+    try {
+        await connectDB();
 
-// Handle server errors (like port already in use)
-server.on('error', (err) => {
-    if (err.code === 'EADDRINUSE') {
-        console.error(`\n[!] Error: Port ${PORT} is already in use.`);
-        console.error(`Please close any existing process running on port ${PORT} or change the PORT in your .env file.\n`);
-        process.exit(1);
-    } else {
-        console.error(`\n[!] Server error:`, err.message);
+        const server = app.listen(PORT, HOST, () => {
+            const localIP = getLocalIP();
+            console.log('\n' + '🚀'.repeat(20));
+            console.log(`  RECRUITMENT CRM STARTED`);
+            console.log('  ' + '-'.repeat(20));
+            console.log(`  Local:   http://localhost:${PORT}`);
+            if (localIP) {
+                console.log(`  Network: http://${localIP}:${PORT}`);
+                console.log(`\n  📱 To access from another device:`);
+                console.log(`  Open http://${localIP}:${PORT} on your phone/tablet`);
+            } else {
+                console.log(`  Network: Could not detect local IPv4 address`);
+            }
+            console.log('🚀'.repeat(20) + '\n');
+        });
+
+        server.on('error', (err) => {
+            if (err.code === 'EADDRINUSE') {
+                console.error(`\n[!] Error: Port ${PORT} is already in use.`);
+                console.error(`Please close any existing process running on port ${PORT} or change the PORT in your .env file.\n`);
+                process.exit(1);
+            } else {
+                console.error(`\n[!] Server error:`, err.message);
+                process.exit(1);
+            }
+        });
+    } catch (error) {
+        console.error(`MongoDB startup failed: ${error.message}`);
         process.exit(1);
     }
-});
+};
+
+startServer();
 

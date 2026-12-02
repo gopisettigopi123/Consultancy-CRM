@@ -43,7 +43,7 @@ export const resetPassword = (data) => API.post('/auth/reset-password', data);
 
 
 // Candidates
-export const getCandidates = (params) => API.get('/candidates', { params });
+export const getCandidates = (params, config = {}) => API.get('/candidates', { ...config, params });
 export const getCandidate = (id) => API.get(`/candidates/${id}`);
 export const createCandidate = (data) => API.post('/candidates', data);
 export const updateCandidate = (id, data) => API.put(`/candidates/${id}`, data);
@@ -94,7 +94,7 @@ export const updateInterview = (id, data) => API.put(`/interviews/${id}`, data);
 export const deleteInterview = (id) => API.delete(`/interviews/${id}`);
 
 // Dashboard
-export const getDashboardStats = () => API.get('/dashboard/stats');
+export const getDashboardStats = (config = {}) => API.get('/dashboard/stats', config);
 
 // Payments
 export const getAllPayments = () => API.get('/payments');

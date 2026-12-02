@@ -33,11 +33,19 @@ const Dashboard = () => {
   const [selectedCandidateId, setSelectedCandidateId] = useState(null);
 
   useEffect(() => {
-    getDashboardStats()
+    const controller = new AbortController();
+    setLoading(true);
+    getDashboardStats({ signal: controller.signal })
       .then(({ data }) => setStats(data.data))
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  }, []);
+      .catch((error) => {
+        if (error.code !== 'ERR_CANCELED') console.error(error);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [activeCompany]);
 
   // Debounced search effect
   useEffect(() => {
@@ -48,7 +56,9 @@ const Dashboard = () => {
       return;
     }
 
+    let searchController = null;
     const timer = setTimeout(async () => {
+      searchController = new AbortController();
       setIsSearching(true);
       try {
         const { data } = await getCandidates({ 
@@ -56,17 +66,20 @@ const Dashboard = () => {
           technology: searchTech, 
           location: searchLoc,
           limit: 5 
-        });
+        }, { signal: searchController.signal });
         setResults(data.data);
       } catch (e) {
-        console.error('Dashboard search error:', e);
+        if (e.code !== 'ERR_CANCELED') console.error('Dashboard search error:', e);
       } finally {
-        setIsSearching(false);
+        if (!searchController?.signal.aborted) setIsSearching(false);
       }
     }, 500);
 
-    return () => clearTimeout(timer);
-  }, [searchName, searchTech, searchLoc]);
+    return () => {
+      clearTimeout(timer);
+      searchController?.abort();
+    };
+  }, [searchName, searchTech, searchLoc, activeCompany]);
 
   const handleCopy = (c) => {
     const row = [

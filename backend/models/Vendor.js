@@ -33,4 +33,6 @@ const vendorSchema = new mongoose.Schema({
     timestamps: true,
 });
 
+vendorSchema.index({ company: 1, createdAt: -1 });
+
 module.exports = mongoose.model('Vendor', vendorSchema);

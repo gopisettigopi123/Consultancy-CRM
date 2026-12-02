@@ -42,4 +42,6 @@ const trainingSchema = new mongoose.Schema({
     timestamps: true,
 });
 
+trainingSchema.index({ company: 1, candidate: 1 });
+
 module.exports = mongoose.model('Training', trainingSchema);

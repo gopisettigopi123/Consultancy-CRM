@@ -38,4 +38,6 @@ const marketingSchema = new mongoose.Schema({
     timestamps: true,
 });
 
+marketingSchema.index({ company: 1, candidate: 1 });
+
 module.exports = mongoose.model('Marketing', marketingSchema);
