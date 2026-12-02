@@ -8,8 +8,10 @@ import {
   updateRole,
 } from '../api';
 import { EMPTY_ROLE_FORM } from '../constants';
+import { useDeleteConfirmation } from '../../../context/DeleteConfirmationContext';
 
 const usePermissions = () => {
+  const { requestDelete } = useDeleteConfirmation();
   const [roles, setRoles] = useState([]);
   const [permissions, setPermissions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -51,24 +53,30 @@ const usePermissions = () => {
     setShowModal(true);
   };
 
-  const handleDeleteRole = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this role? Users assigned to this role will lose access.')) return;
-    try {
-      await deleteRole(id);
-      fetchData();
-    } catch (error) {
-      alert(error.response?.data?.error || 'Delete failed');
-    }
+  const handleDeleteRole = (role) => {
+    requestDelete({
+      item: role,
+      itemName: role.name,
+      itemType: 'Role',
+      message: 'Users assigned to this role may lose access. This action cannot be undone.',
+      onConfirm: async (item) => {
+        await deleteRole(item._id);
+        await fetchData();
+      },
+    });
   };
 
-  const handleDeletePermission = async (id) => {
-    if (!window.confirm('CRITICAL: Deleting a system permission will remove it from ALL roles. Are you sure?')) return;
-    try {
-      await deletePermission(id);
-      fetchData();
-    } catch (error) {
-      alert(error.response?.data?.error || 'Delete failed');
-    }
+  const handleDeletePermission = (permission) => {
+    requestDelete({
+      item: permission,
+      itemName: permission.name,
+      itemType: 'System permission',
+      message: 'This permission will be removed from every role and cannot be restored.',
+      onConfirm: async (item) => {
+        await deletePermission(item._id);
+        await fetchData();
+      },
+    });
   };
 
   const handleTogglePermission = (permissionId) => {

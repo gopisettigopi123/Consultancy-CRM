@@ -1,14 +1,40 @@
 import { useCallback, useEffect, useState } from 'react';
-import { createEmployee, deleteEmployee, getEmployees } from '../../../services/api';
+import { createEmployee, deleteEmployee, getEmployees, updateEmployee } from '../../../services/api';
 import { EMPTY_EMPLOYEE_FORM } from '../constants';
+import { useDeleteConfirmation } from '../../../context/DeleteConfirmationContext';
+import useInlineEdit from '../../../hooks/useInlineEdit';
 
 const useEmployees = () => {
+  const { requestDelete } = useDeleteConfirmation();
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState(EMPTY_EMPLOYEE_FORM);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const inlineEdit = useInlineEdit({
+    update: (id, draft) => updateEmployee(id, {
+      name: draft.name,
+      role: draft.role,
+      department: draft.department,
+      email: draft.email,
+      phone: draft.phone,
+      location: draft.location,
+      status: draft.status,
+    }),
+    itemType: 'Employee record',
+    validate: (draft) => {
+      if (!draft.name?.trim() || !draft.role?.trim() || !draft.email?.trim()) {
+        return 'Employee name, role, and email are required.';
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email)) return 'Enter a valid employee email.';
+      if (!['Active', 'On Leave', 'Terminated'].includes(draft.status)) return 'Select a valid employee status.';
+      return '';
+    },
+    updateLocal: (id, updatedEmployee) => {
+      setEmployees((current) => current.map((employee) => employee._id === id ? { ...employee, ...updatedEmployee } : employee));
+    },
+  });
 
   const fetchEmployees = useCallback(async () => {
     setLoading(true);
@@ -44,14 +70,17 @@ const useEmployees = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this employee record?')) return;
-    try {
-      await deleteEmployee(id);
-      fetchEmployees();
-    } catch (requestError) {
-      alert(requestError.response?.data?.error || 'Failed to delete employee.');
-    }
+  const handleDelete = (employee) => {
+    requestDelete({
+      item: employee,
+      itemName: employee.name,
+      itemType: 'Employee',
+      message: 'This will permanently delete the employee record and cannot be undone.',
+      onConfirm: async (item) => {
+        await deleteEmployee(item._id);
+        await fetchEmployees();
+      },
+    });
   };
 
   return {
@@ -66,6 +95,7 @@ const useEmployees = () => {
     setError,
     handleSubmit,
     handleDelete,
+    ...inlineEdit,
   };
 };
 

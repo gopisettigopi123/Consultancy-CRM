@@ -1,6 +1,6 @@
 import React from 'react';
 
-const Table = ({ columns, data, keyField = '_id', page, pages, setPage }) => {
+const Table = ({ columns, data, keyField = '_id', page, pages, setPage, onRowDoubleClick }) => {
   return (
     <>
       <div className="table-responsive">
@@ -19,7 +19,18 @@ const Table = ({ columns, data, keyField = '_id', page, pages, setPage }) => {
               </tr>
             ) : (
               data.map((row) => (
-                <tr key={row[keyField]}>
+                <tr
+                  key={row[keyField]}
+                  onDoubleClick={onRowDoubleClick ? (event) => onRowDoubleClick(event, row) : undefined}
+                  onKeyDown={onRowDoubleClick ? (event) => {
+                    if ((event.key === 'Enter' || event.key === ' ') && !event.target.closest('button, a, input, select, textarea')) {
+                      event.preventDefault();
+                      onRowDoubleClick(event, row);
+                    }
+                  } : undefined}
+                  tabIndex={onRowDoubleClick ? 0 : undefined}
+                  aria-label={onRowDoubleClick ? 'Double-click or press Enter to edit row' : undefined}
+                >
                   {columns.map((col, index) => (
                     <td key={index}>{col.render ? col.render(row) : row[col.accessor]}</td>
                   ))}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import moment from 'moment';
 import { getAllMarketing, getCandidates, createMarketing, updateMarketing } from '../../../services/api';
 import { DEFAULT_MARKETING_FORM } from '../constants';
+import useInlineEdit from '../../../hooks/useInlineEdit';
 
 const useMarketing = () => {
   const [records, setRecords] = useState([]);
@@ -11,6 +12,27 @@ const useMarketing = () => {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(DEFAULT_MARKETING_FORM);
   const [saving, setSaving] = useState(false);
+  const inlineEdit = useInlineEdit({
+    update: (id, draft) => updateMarketing(id, {
+      marketingEmailId: draft.marketingEmailId,
+      marketingStartDate: draft.marketingStartDate,
+      vendorSubmissionCount: draft.vendorSubmissionCount,
+      notes: draft.notes,
+    }),
+    itemType: 'Marketing record',
+    validate: (draft) => {
+      if (!draft.marketingEmailId?.trim() || !draft.marketingEmailId.includes('@')) {
+        return 'Enter a valid marketing email address.';
+      }
+      if (!Number.isInteger(Number(draft.vendorSubmissionCount)) || Number(draft.vendorSubmissionCount) < 0) {
+        return 'Submission count must be a non-negative whole number.';
+      }
+      return '';
+    },
+    updateLocal: (id, updatedRecord) => {
+      setRecords((current) => current.map((record) => record._id === id ? { ...record, ...updatedRecord } : record));
+    },
+  });
 
   const fetchData = async () => {
     setLoading(true);
@@ -52,8 +74,15 @@ const useMarketing = () => {
     event.preventDefault();
     setSaving(true);
     try {
-      if (editing) await updateMarketing(editing._id, form);
-      else await createMarketing(form);
+      if (editing) {
+        await updateMarketing(editing._id, {
+          candidate: form.candidate,
+          marketingStartDate: form.marketingStartDate,
+          marketingEmailId: form.marketingEmailId,
+          vendorSubmissionCount: form.vendorSubmissionCount,
+          notes: form.notes,
+        });
+      } else await createMarketing(form);
       setShowModal(false);
       fetchData();
     } catch (error) {
@@ -76,6 +105,7 @@ const useMarketing = () => {
     openAdd,
     openEdit,
     handleSave,
+    ...inlineEdit,
   };
 };
 

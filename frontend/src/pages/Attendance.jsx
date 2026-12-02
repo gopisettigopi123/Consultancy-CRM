@@ -59,7 +59,7 @@ const Attendance = () => {
     {
       header: 'Actions',
       render: (record) => (
-        <button className="btn-icon text-danger" title="Delete Record" onClick={() => handleDelete(record._id)}>
+        <button className="btn-icon text-danger" title="Delete Record" onClick={() => handleDelete(record)}>
           <MdDelete size={18} />
         </button>
       ),

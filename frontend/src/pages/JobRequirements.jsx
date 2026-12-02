@@ -73,7 +73,7 @@ const JobRequirements = () => {
       render: (requirement) => (
         <div className="d-flex gap-1">
           <button className="btn-icon" title="Edit" onClick={() => openEdit(requirement)}><MdEdit size={17} /></button>
-          <button className="btn-icon text-danger" title="Delete" onClick={() => handleDelete(requirement._id)}><MdDelete size={17} /></button>
+          <button className="btn-icon text-danger" title="Delete" onClick={() => handleDelete(requirement)}><MdDelete size={17} /></button>
         </div>
       ),
     },

@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { getAllVendors, createVendor, updateVendor, deleteVendor } from '../../../services/api';
 import { DEFAULT_VENDOR_FORM } from '../constants';
+import { useDeleteConfirmation } from '../../../context/DeleteConfirmationContext';
+import useInlineEdit from '../../../hooks/useInlineEdit';
 
 const useVendors = () => {
+  const { requestDelete } = useDeleteConfirmation();
   const [vendors, setVendors] = useState([]);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -11,6 +14,28 @@ const useVendors = () => {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(DEFAULT_VENDOR_FORM);
   const [saving, setSaving] = useState(false);
+  const inlineEdit = useInlineEdit({
+    update: (id, draft) => updateVendor(id, {
+      vendorName: draft.vendorName,
+      vendorCompany: draft.vendorCompany,
+      technology: draft.technology,
+      location: draft.location,
+      rate: draft.rate,
+      email: draft.email,
+      client: draft.client,
+    }),
+    itemType: 'Vendor',
+    validate: (draft) => {
+      if (!draft.vendorName?.trim() || !draft.vendorCompany?.trim() || !draft.email?.trim()) {
+        return 'Vendor name, company, and email are required.';
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email)) return 'Enter a valid vendor email.';
+      return '';
+    },
+    updateLocal: (id, updatedVendor) => {
+      setVendors((current) => current.map((vendor) => vendor._id === id ? { ...vendor, ...updatedVendor } : vendor));
+    },
+  });
 
   useEffect(() => {
     const handler = setTimeout(() => setDebouncedSearch(search), 500);
@@ -49,8 +74,17 @@ const useVendors = () => {
     event.preventDefault();
     setSaving(true);
     try {
-      if (editing) await updateVendor(editing._id, form);
-      else await createVendor(form);
+      if (editing) {
+        await updateVendor(editing._id, {
+          vendorName: form.vendorName,
+          vendorCompany: form.vendorCompany,
+          technology: form.technology,
+          location: form.location,
+          rate: form.rate,
+          email: form.email,
+          client: form.client,
+        });
+      } else await createVendor(form);
       setShowModal(false);
       fetchData();
     } catch (error) {
@@ -60,10 +94,17 @@ const useVendors = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this vendor?')) return;
-    await deleteVendor(id);
-    fetchData();
+  const handleDelete = (vendor) => {
+    requestDelete({
+      item: vendor,
+      itemName: vendor.vendorName || vendor.vendorCompany,
+      itemType: 'Vendor',
+      message: 'This vendor record will be permanently deleted and cannot be restored.',
+      onConfirm: async (item) => {
+        await deleteVendor(item._id);
+        await fetchData();
+      },
+    });
   };
 
   return {
@@ -82,6 +123,7 @@ const useVendors = () => {
     openEdit,
     handleSave,
     handleDelete,
+    ...inlineEdit,
   };
 };
 

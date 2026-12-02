@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { createPayroll, deletePayroll, getEmployees, getPayrolls } from '../../../services/api';
+import { createPayroll, deletePayroll, getEmployees, getPayrolls, updatePayroll } from '../../../services/api';
 import { EMPTY_PAYROLL_FORM } from '../constants';
+import { useDeleteConfirmation } from '../../../context/DeleteConfirmationContext';
+import useInlineEdit from '../../../hooks/useInlineEdit';
 
 const usePayroll = () => {
+  const { requestDelete } = useDeleteConfirmation();
   const [payrolls, setPayrolls] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -10,6 +13,26 @@ const usePayroll = () => {
   const [form, setForm] = useState(EMPTY_PAYROLL_FORM);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const inlineEdit = useInlineEdit({
+    update: (id, draft) => updatePayroll(id, {
+      amount: draft.amount,
+      month: draft.month,
+      disbursementDate: draft.disbursementDate,
+      status: draft.status,
+    }),
+    itemType: 'Payroll record',
+    validate: (draft) => {
+      if (draft.amount === '' || !Number.isFinite(Number(draft.amount)) || Number(draft.amount) < 0) {
+        return 'Enter a valid non-negative payroll amount.';
+      }
+      if (!draft.month?.trim()) return 'Pay period is required.';
+      if (!['Paid', 'Processing', 'On Hold'].includes(draft.status)) return 'Select a valid payroll status.';
+      return '';
+    },
+    updateLocal: (id, updatedPayroll) => {
+      setPayrolls((current) => current.map((payroll) => payroll._id === id ? { ...payroll, ...updatedPayroll } : payroll));
+    },
+  });
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
@@ -46,14 +69,18 @@ const usePayroll = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this payroll record?')) return;
-    try {
-      await deletePayroll(id);
-      fetchAll();
-    } catch (requestError) {
-      alert(requestError.response?.data?.error || 'Failed to delete record.');
-    }
+  const handleDelete = (payroll) => {
+    const employeeName = payroll.employee?.name || payroll.employeeName || 'Payroll record';
+    requestDelete({
+      item: payroll,
+      itemName: employeeName,
+      itemType: 'Payroll',
+      message: 'This payroll record will be permanently deleted and cannot be restored.',
+      onConfirm: async (item) => {
+        await deletePayroll(item._id);
+        await fetchAll();
+      },
+    });
   };
 
   return {
@@ -69,6 +96,7 @@ const usePayroll = () => {
     setError,
     handleSubmit,
     handleDelete,
+    ...inlineEdit,
   };
 };
 

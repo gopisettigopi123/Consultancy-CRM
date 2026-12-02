@@ -63,8 +63,18 @@ const useSubmissions = () => {
     event.preventDefault();
     setSaving(true);
     try {
-      if (editing) await updateSubmission(editing._id, form);
-      else await createSubmission(form);
+      if (editing) {
+        await updateSubmission(editing._id, {
+          candidate: form.candidate,
+          vendor: form.vendor,
+          clientName: form.clientName,
+          submissionDate: form.submissionDate,
+          rate: form.rate,
+          status: form.status,
+        });
+      } else {
+        await createSubmission(form);
+      }
       setShowModal(false);
       fetchData();
     } catch (error) {

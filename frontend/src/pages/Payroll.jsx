@@ -3,8 +3,14 @@ import Badge from '../components/ui/Badge';
 import PayrollFormModal from '../modules/Payroll/components/PayrollFormModal';
 import usePayroll from '../modules/Payroll/hooks/usePayroll';
 import { MdPayments, MdCalendarMonth, MdAdd, MdDelete } from 'react-icons/md';
+import InlineEditField from '../components/ui/InlineEditField';
+import InlineEditActions from '../components/ui/InlineEditActions';
+import { useAuth } from '../context/AuthContext';
+import { hasAccess } from '../utils/accessControl';
 
 const Payroll = () => {
+  const { user } = useAuth();
+  const canEditInline = hasAccess(user, { permissions: ['manage_hr'] });
   const {
     payrolls,
     employees,
@@ -18,6 +24,13 @@ const Payroll = () => {
     setError,
     handleSubmit,
     handleDelete,
+    editingId,
+    draft,
+    isSaving: inlineSaving,
+    startEditing,
+    setField,
+    cancelEditing,
+    saveEditing,
   } = usePayroll();
 
   const totalPayout = payrolls.reduce((sum, payroll) => sum + (Number(payroll.amount) || 0), 0);
@@ -25,31 +38,51 @@ const Payroll = () => {
   const columns = [
     { header: 'Payment ID', accessor: 'paymentId' },
     { header: 'Employee Name', accessor: 'employeeName' },
-    { header: 'Gross Amount', render: (payroll) => `₹${Number(payroll.amount).toLocaleString()}` },
+    {
+      header: 'Gross Amount',
+      render: (payroll) => editingId === payroll._id
+        ? <InlineEditField label="Gross amount" type="number" min={0} step="0.01" value={draft.amount} onChange={(value) => setField('amount', value)} />
+        : `₹${Number(payroll.amount).toLocaleString()}`,
+    },
     {
       header: 'Pay Period',
       render: (payroll) => (
-        <span className="d-flex align-items-center gap-1 small">
-          <MdCalendarMonth /> {payroll.month}
-        </span>
+        editingId === payroll._id
+          ? <InlineEditField label="Pay period" value={draft.month} onChange={(value) => setField('month', value)} />
+          : <span className="d-flex align-items-center gap-1 small"><MdCalendarMonth /> {payroll.month}</span>
       ),
     },
-    { header: 'Disbursement Date', render: (payroll) => <span className="text-muted-crm small">{payroll.disbursementDate || '—'}</span> },
+    {
+      header: 'Disbursement Date',
+      render: (payroll) => editingId === payroll._id
+        ? <InlineEditField label="Disbursement date" type="date" value={draft.disbursementDate?.slice(0, 10) || ''} onChange={(value) => setField('disbursementDate', value)} />
+        : <span className="text-muted-crm small">{payroll.disbursementDate || '—'}</span>,
+    },
     {
       header: 'Status',
       render: (payroll) => (
-        <Badge
-          status={payroll.status === 'Paid' ? 'Selected' : payroll.status === 'Processing' ? 'Upcoming' : 'Rejected'}
-          label={payroll.status}
-        />
+        editingId === payroll._id
+          ? <InlineEditField
+              label="Payroll status"
+              type="select"
+              value={draft.status}
+              options={['Paid', 'Processing', 'On Hold'].map((status) => ({ value: status, label: status }))}
+              onChange={(value) => setField('status', value)}
+            />
+          : <Badge
+              status={payroll.status === 'Paid' ? 'Selected' : payroll.status === 'Processing' ? 'Upcoming' : 'Rejected'}
+              label={payroll.status}
+            />
       ),
     },
     {
       header: 'Actions',
       render: (payroll) => (
-        <button className="btn-icon text-danger" title="Delete Record" onClick={() => handleDelete(payroll._id)}>
-          <MdDelete size={18} />
-        </button>
+        editingId === payroll._id
+          ? <InlineEditActions onSave={saveEditing} onCancel={cancelEditing} isSaving={inlineSaving} />
+          : <button className="btn-icon text-danger" title="Delete Record" onClick={() => handleDelete(payroll)}>
+              <MdDelete size={18} />
+            </button>
       ),
     },
   ];
@@ -79,7 +112,12 @@ const Payroll = () => {
         {loading ? (
           <div className="text-center py-4 text-muted-crm">Loading payroll records...</div>
         ) : (
-          <Table columns={columns} data={payrolls} keyField="_id" />
+          <Table
+            columns={columns}
+            data={payrolls}
+            keyField="_id"
+            onRowDoubleClick={canEditInline ? (event, payroll) => startEditing(payroll, event) : undefined}
+          />
         )}
       </div>
 

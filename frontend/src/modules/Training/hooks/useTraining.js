@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import moment from 'moment';
 import { getAllTraining, getCandidates, createTraining, updateTraining } from '../../../services/api';
 import { DEFAULT_TRAINING_FORM } from '../constants';
+import useInlineEdit from '../../../hooks/useInlineEdit';
 
 const useTraining = () => {
   const [records, setRecords] = useState([]);
@@ -11,6 +12,23 @@ const useTraining = () => {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(DEFAULT_TRAINING_FORM);
   const [saving, setSaving] = useState(false);
+  const inlineEdit = useInlineEdit({
+    update: (id, draft) => updateTraining(id, {
+      batchName: draft.batchName,
+      firstSession: draft.firstSession,
+      secondSession: draft.secondSession,
+      mockGiven: draft.mockGiven,
+      movedToCallTraining: draft.movedToCallTraining,
+      finalMock: draft.finalMock,
+      marks: draft.marks,
+      notes: draft.notes,
+    }),
+    itemType: 'Training record',
+    validate: (draft) => draft.batchName?.trim() ? '' : 'Batch name is required.',
+    updateLocal: (id, updatedRecord) => {
+      setRecords((current) => current.map((record) => record._id === id ? { ...record, ...updatedRecord } : record));
+    },
+  });
 
   const fetchData = async () => {
     setLoading(true);
@@ -56,7 +74,20 @@ const useTraining = () => {
       const payload = { ...form };
       if (!payload.firstSession) delete payload.firstSession;
       if (!payload.secondSession) delete payload.secondSession;
-      if (editing) await updateTraining(editing._id, payload);
+      const updatePayload = {
+        candidate: form.candidate,
+        batchName: form.batchName,
+        firstSession: form.firstSession,
+        secondSession: form.secondSession,
+        mockGiven: form.mockGiven,
+        movedToCallTraining: form.movedToCallTraining,
+        finalMock: form.finalMock,
+        marks: form.marks,
+        notes: form.notes,
+      };
+      if (!updatePayload.firstSession) delete updatePayload.firstSession;
+      if (!updatePayload.secondSession) delete updatePayload.secondSession;
+      if (editing) await updateTraining(editing._id, updatePayload);
       else await createTraining(payload);
       setShowModal(false);
       fetchData();
@@ -80,6 +111,7 @@ const useTraining = () => {
     openAdd,
     openEdit,
     handleSave,
+    ...inlineEdit,
   };
 };
 

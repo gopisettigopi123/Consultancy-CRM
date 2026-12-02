@@ -6,12 +6,18 @@ import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import TrainingRecordModal from '../modules/Training/components/TrainingRecordModal';
 import useTraining from '../modules/Training/hooks/useTraining';
+import InlineEditField from '../components/ui/InlineEditField';
+import InlineEditActions from '../components/ui/InlineEditActions';
+import { useAuth } from '../context/AuthContext';
+import { hasAccess } from '../utils/accessControl';
 
 const booleanBadge = (value) => value
   ? <Badge status="Selected" label="Yes" style={{ padding: '3px 8px', fontSize: '0.65rem' }} />
   : <Badge status="Rejected" label="No" style={{ padding: '3px 8px', fontSize: '0.65rem' }} />;
 
 const Training = () => {
+  const { user } = useAuth();
+  const canEditInline = hasAccess(user, { permissions: ['manage_training'] });
   const [page, setPage] = useState(1);
   const pages = 1;
   const {
@@ -27,28 +33,49 @@ const Training = () => {
     openAdd,
     openEdit,
     handleSave,
+    editingId,
+    draft,
+    isSaving: inlineSaving,
+    startEditing,
+    setField,
+    cancelEditing,
+    saveEditing,
   } = useTraining();
+
+  const textField = (record, field, label) => editingId === record._id
+    ? <InlineEditField label={label} value={draft[field]} onChange={(value) => setField(field, value)} />
+    : record[field] || '—';
+
+  const dateField = (record, field, label) => editingId === record._id
+    ? <InlineEditField label={label} type="date" value={draft[field]?.slice(0, 10) || ''} onChange={(value) => setField(field, value)} />
+    : <span className="status-badge badge-mock">{record[field] ? moment(record[field]).format('DD MMM YY') : '—'}</span>;
+
+  const booleanField = (record, field, label) => editingId === record._id
+    ? <InlineEditField label={label} type="checkbox" value={draft[field]} onChange={(value) => setField(field, value)} />
+    : booleanBadge(record[field]);
 
   const columns = useMemo(() => [
     { header: 'Candidate Name', render: (record) => <div style={{ fontWeight: 600 }}>{record.candidate?.fullName || '—'}</div> },
     { header: 'Mobile', render: (record) => record.candidate?.phoneNumber || '—' },
-    { header: 'Batch Name', accessor: 'batchName' },
-    { header: '1st Session', render: (record) => <span className="status-badge badge-mock">{record.firstSession ? moment(record.firstSession).format('DD MMM YY') : '—'}</span> },
-    { header: '2nd Session', render: (record) => <span className="status-badge badge-mock">{record.secondSession ? moment(record.secondSession).format('DD MMM YY') : '—'}</span> },
-    { header: 'Mock Given', render: (record) => booleanBadge(record.mockGiven) },
-    { header: 'Call Training', render: (record) => booleanBadge(record.movedToCallTraining) },
-    { header: 'Final Mock', render: (record) => booleanBadge(record.finalMock) },
-    { header: 'Marks', accessor: 'marks' },
-    { header: 'Notes', render: (record) => <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{record.notes?.substring(0, 25)}{record.notes?.length > 25 ? '...' : ''}</span> },
+    { header: 'Batch Name', render: (record) => textField(record, 'batchName', 'Batch name') },
+    { header: '1st Session', render: (record) => dateField(record, 'firstSession', 'First session date') },
+    { header: '2nd Session', render: (record) => dateField(record, 'secondSession', 'Second session date') },
+    { header: 'Mock Given', render: (record) => booleanField(record, 'mockGiven', 'Mock given') },
+    { header: 'Call Training', render: (record) => booleanField(record, 'movedToCallTraining', 'Moved to call training') },
+    { header: 'Final Mock', render: (record) => booleanField(record, 'finalMock', 'Final mock') },
+    { header: 'Marks', render: (record) => textField(record, 'marks', 'Marks') },
+    { header: 'Notes', render: (record) => editingId === record._id ? textField(record, 'notes', 'Notes') : <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{record.notes?.substring(0, 25)}{record.notes?.length > 25 ? '...' : ''}</span> },
     {
       header: 'Actions',
       render: (record) => (
         <div className="d-flex gap-1 align-items-center">
-          <Button variant="icon" onClick={() => openEdit(record)} icon={<MdEdit size={15} />} />
+          {editingId === record._id
+            ? <InlineEditActions onSave={saveEditing} onCancel={cancelEditing} isSaving={inlineSaving} />
+            : <Button variant="icon" onClick={() => openEdit(record)} icon={<MdEdit size={15} />} />}
         </div>
       ),
     },
-  ], [openEdit]);
+  ], [openEdit, editingId, draft, setField, saveEditing, cancelEditing, inlineSaving]);
 
   return (
     <div>
@@ -64,7 +91,14 @@ const Training = () => {
         {loading ? (
           <div className="text-center py-5"><div className="spinner-border" style={{ color: 'var(--primary)' }} /></div>
         ) : (
-          <Table columns={columns} data={records} page={page} pages={pages} setPage={setPage} />
+          <Table
+            columns={columns}
+            data={records}
+            page={page}
+            pages={pages}
+            setPage={setPage}
+            onRowDoubleClick={canEditInline ? (event, record) => startEditing(record, event) : undefined}
+          />
         )}
       </div>
 

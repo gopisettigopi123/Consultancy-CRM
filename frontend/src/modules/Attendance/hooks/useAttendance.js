@@ -6,8 +6,10 @@ import {
   getEmployees,
 } from '../../../services/api';
 import { EMPTY_ATTENDANCE_FORM } from '../constants';
+import { useDeleteConfirmation } from '../../../context/DeleteConfirmationContext';
 
 const useAttendance = () => {
+  const { requestDelete } = useDeleteConfirmation();
   const [records, setRecords] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -51,14 +53,18 @@ const useAttendance = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this attendance record?')) return;
-    try {
-      await deleteAttendance(id);
-      fetchAll();
-    } catch (requestError) {
-      alert(requestError.response?.data?.error || 'Failed to delete record.');
-    }
+  const handleDelete = (record) => {
+    const employeeName = record.employee?.name || record.employeeName || 'Attendance record';
+    requestDelete({
+      item: record,
+      itemName: employeeName,
+      itemType: 'Attendance',
+      message: 'This attendance record will be permanently deleted and cannot be restored.',
+      onConfirm: async (item) => {
+        await deleteAttendance(item._id);
+        await fetchAll();
+      },
+    });
   };
 
   return {

@@ -77,7 +77,7 @@ const Candidates = () => {
           <Button variant="icon" onClick={() => handleCopy(candidate)} title="Copy Profile" icon={copiedId === candidate._id ? <MdCheck size={15} color="var(--success)" /> : <MdContentCopy size={15} />} />
           <Button variant="icon" onClick={() => openEdit(candidate)} icon={<MdEdit size={15} />} />
           {(user?.role?.name || user?.role) === 'Admin' && (
-            <Button variant="icon-danger" onClick={() => handleDelete(candidate._id)} icon={<MdDelete size={15} />} />
+            <Button variant="icon-danger" onClick={() => handleDelete(candidate)} icon={<MdDelete size={15} />} />
           )}
         </div>
       ),

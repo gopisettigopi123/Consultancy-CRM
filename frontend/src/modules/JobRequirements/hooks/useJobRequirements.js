@@ -7,8 +7,10 @@ import {
   updateRequirement,
 } from '../api';
 import { EMPTY_REQUIREMENT_FORM } from '../constants';
+import { useDeleteConfirmation } from '../../../context/DeleteConfirmationContext';
 
 const useJobRequirements = (activeCompany) => {
+  const { requestDelete } = useDeleteConfirmation();
   const [requirements, setRequirements] = useState([]);
   const [vendors, setVendors] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -90,14 +92,17 @@ const useJobRequirements = (activeCompany) => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this job requirement?')) return;
-    try {
-      await deleteRequirement(id);
-      fetchAll();
-    } catch (requestError) {
-      alert(requestError.response?.data?.error || 'Failed to delete requirement.');
-    }
+  const handleDelete = (requirement) => {
+    requestDelete({
+      item: requirement,
+      itemName: requirement.jobTitle || requirement.requirementCode,
+      itemType: 'Job requirement',
+      message: 'This job requirement will be permanently deleted and cannot be restored.',
+      onConfirm: async (item) => {
+        await deleteRequirement(item._id);
+        await fetchAll();
+      },
+    });
   };
 
   return {

@@ -2,6 +2,8 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { CompanyProvider } from './context/CompanyContext';
+import { NotificationProvider } from './context/NotificationContext';
+import { DeleteConfirmationProvider } from './context/DeleteConfirmationContext';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import Layout from './components/layout/Layout';
 
@@ -33,10 +35,12 @@ import NotFound from './pages/NotFound';
 
 const App = () => {
   return (
-    <CompanyProvider>
-      <ThemeProvider>
-        <AuthProvider>
-          <Router>
+    <ThemeProvider>
+      <NotificationProvider>
+        <CompanyProvider>
+          <AuthProvider>
+            <DeleteConfirmationProvider>
+              <Router>
           <Routes>
             {/* Public */}
             <Route path="/login" element={<Login />} />
@@ -183,10 +187,12 @@ const App = () => {
               </ProtectedRoute>
             } />
           </Routes>
-        </Router>
-      </AuthProvider>
-      </ThemeProvider>
-    </CompanyProvider>
+              </Router>
+            </DeleteConfirmationProvider>
+          </AuthProvider>
+        </CompanyProvider>
+      </NotificationProvider>
+    </ThemeProvider>
   );
 };
 

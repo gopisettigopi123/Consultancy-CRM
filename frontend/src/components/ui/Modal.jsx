@@ -1,6 +1,16 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId } from 'react';
 
-const Modal = ({ show, title, onClose, children, size = 'lg' }) => {
+const Modal = ({
+  show,
+  title,
+  onClose,
+  children,
+  size = 'lg',
+  dialogRole = 'dialog',
+  ariaDescribedBy,
+}) => {
+  const titleId = useId();
+
   useEffect(() => {
     const handleEscape = (e) => {
       if (e.key === 'Escape') onClose();
@@ -13,11 +23,18 @@ const Modal = ({ show, title, onClose, children, size = 'lg' }) => {
 
   return (
     <div className="modal d-block" style={{ backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1055 }} onClick={onClose}>
-      <div className={`modal-dialog modal-${size} modal-dialog-centered`} onClick={(e) => e.stopPropagation()}>
+      <div
+        className={`modal-dialog modal-${size} modal-dialog-centered`}
+        role={dialogRole}
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={ariaDescribedBy}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-content border-0 shadow-lg" style={{ background: 'var(--bg-card)' }}>
           <div className="modal-header border-bottom border-secondary-subtle">
-            <h5 className="modal-title fw-bold">{title}</h5>
-            <button type="button" className="btn-close" onClick={onClose} style={{ filter: 'var(--icon-filter)' }}></button>
+            <h5 id={titleId} className="modal-title fw-bold">{title}</h5>
+            <button type="button" className="btn-close" aria-label="Close dialog" onClick={onClose} style={{ filter: 'var(--icon-filter)' }}></button>
           </div>
           {children}
         </div>

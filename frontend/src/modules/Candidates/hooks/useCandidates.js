@@ -8,8 +8,10 @@ import {
 } from '../../../services/api';
 import { copyToClipboard } from '../../../utils/clipboard';
 import { EMPTY_CANDIDATE_FORM } from '../constants';
+import { useDeleteConfirmation } from '../../../context/DeleteConfirmationContext';
 
 const useCandidates = () => {
+  const { requestDelete } = useDeleteConfirmation();
   const [candidates, setCandidates] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -88,10 +90,17 @@ const useCandidates = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this candidate?')) return;
-    await deleteCandidate(id);
-    fetchData();
+  const handleDelete = (candidate) => {
+    requestDelete({
+      item: candidate,
+      itemName: candidate.fullName,
+      itemType: 'Candidate',
+      message: 'This will permanently delete the candidate and cannot be undone.',
+      onConfirm: async (item) => {
+        await deleteCandidate(item._id);
+        await fetchData();
+      },
+    });
   };
 
   const handleExport = async () => {

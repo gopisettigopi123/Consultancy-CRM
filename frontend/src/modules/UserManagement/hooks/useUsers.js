@@ -7,8 +7,13 @@ import {
   updateUserRole,
 } from '../api';
 import { EMPTY_NEW_USER } from '../constants';
+import { useDeleteConfirmation } from '../../../context/DeleteConfirmationContext';
+import { useNotifications } from '../../../context/NotificationContext';
+import useInlineEdit from '../../../hooks/useInlineEdit';
 
 const useUsers = (currentUser) => {
+  const { requestDelete } = useDeleteConfirmation();
+  const { notify } = useNotifications();
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -18,6 +23,16 @@ const useUsers = (currentUser) => {
   const [newRoleId, setNewRoleId] = useState('');
   const [updating, setUpdating] = useState(false);
   const [newUser, setNewUser] = useState(EMPTY_NEW_USER);
+  const inlineEdit = useInlineEdit({
+    update: (userId, draft) => updateUserRole(userId, draft.role?._id),
+    itemType: 'User role',
+    validate: (draft) => draft.role?._id ? '' : 'Select a role before saving.',
+    updateLocal: (id, updatedUser) => {
+      const selectedRoleId = updatedUser.role?._id || updatedUser.role;
+      const role = roles.find((item) => item._id === selectedRoleId) || updatedUser.role;
+      setUsers((current) => current.map((user) => user._id === id ? { ...user, ...updatedUser, role } : user));
+    },
+  });
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -72,17 +87,21 @@ const useUsers = (currentUser) => {
     }
   };
 
-  const handleDeleteUser = async (userId) => {
-    if (userId === currentUser?._id) {
-      return alert('You cannot delete your own account for safety reasons.');
+  const handleDeleteUser = (user) => {
+    if (user._id === currentUser?._id) {
+      notify('You cannot delete your own account for safety reasons.', 'error');
+      return;
     }
-    if (!window.confirm('Are you sure you want to delete this user?')) return;
-    try {
-      await deleteUser(userId);
-      fetchData();
-    } catch (error) {
-      alert(error.response?.data?.error || 'Delete failed');
-    }
+    requestDelete({
+      item: user,
+      itemName: user.name || user.email,
+      itemType: 'User',
+      message: 'This user account will be permanently deleted and cannot be restored.',
+      onConfirm: async (item) => {
+        await deleteUser(item._id);
+        await fetchData();
+      },
+    });
   };
 
   return {
@@ -103,6 +122,7 @@ const useUsers = (currentUser) => {
     handleRoleUpdate,
     handleCreateUser,
     handleDeleteUser,
+    ...inlineEdit,
   };
 };
 

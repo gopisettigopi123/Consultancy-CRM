@@ -6,6 +6,8 @@ import CreateUserModal from '../components/CreateUserModal';
 import UpdateUserRoleModal from '../components/UpdateUserRoleModal';
 import useUsers from '../hooks/useUsers';
 import { MdDelete, MdShield, MdPerson, MdEmail, MdAdd } from 'react-icons/md';
+import InlineEditField from '../../../components/ui/InlineEditField';
+import InlineEditActions from '../../../components/ui/InlineEditActions';
 
 const UserPage = () => {
   const { user: currentUser } = useAuth();
@@ -27,6 +29,13 @@ const UserPage = () => {
     handleRoleUpdate,
     handleCreateUser,
     handleDeleteUser,
+    editingId,
+    draft,
+    isSaving: inlineSaving,
+    startEditing,
+    setField,
+    cancelEditing,
+    saveEditing,
   } = useUsers(currentUser);
 
   const columns = [
@@ -47,11 +56,19 @@ const UserPage = () => {
     {
       header: 'Role',
       render: (user) => (
-        <Badge
-          status={user.role?.name === 'Admin' ? 'Completed' : 'Upcoming'}
-          label={user.role?.name || 'No Role'}
-          className={user.role?.name === 'Admin' ? 'badge-completed' : 'badge-upcoming'}
-        />
+        editingId === user._id
+          ? <InlineEditField
+              label={`Role for ${user.name}`}
+              type="select"
+              value={draft.role?._id || ''}
+              options={[{ value: '', label: 'Select role' }, ...roles.map((role) => ({ value: role._id, label: role.name }))]}
+              onChange={(roleId) => setField('role', roles.find((role) => role._id === roleId) || null)}
+            />
+          : <Badge
+              status={user.role?.name === 'Admin' ? 'Completed' : 'Upcoming'}
+              label={user.role?.name || 'No Role'}
+              className={user.role?.name === 'Admin' ? 'badge-completed' : 'badge-upcoming'}
+            />
       ),
     },
     {
@@ -62,22 +79,28 @@ const UserPage = () => {
       header: 'Actions',
       render: (user) => (
         <div className="d-flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => handleOpenRoleModal(user)}
-            icon={<MdShield />}
-            label="Change Role"
-          />
-          <Button
-            variant="danger"
-            size="sm"
-            onClick={() => handleDeleteUser(user._id)}
-            icon={<MdDelete />}
-            label="Delete"
-            disabled={user._id === currentUser?._id}
-            title={user._id === currentUser?._id ? 'Cannot delete self' : 'Delete User'}
-          />
+          {editingId === user._id ? (
+            <InlineEditActions onSave={saveEditing} onCancel={cancelEditing} isSaving={inlineSaving} />
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleOpenRoleModal(user)}
+                icon={<MdShield />}
+                label="Change Role"
+              />
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => handleDeleteUser(user)}
+                icon={<MdDelete />}
+                label="Delete"
+                disabled={user._id === currentUser?._id}
+                title={user._id === currentUser?._id ? 'Cannot delete self' : 'Delete User'}
+              />
+            </>
+          )}
         </div>
       ),
     },
@@ -94,7 +117,7 @@ const UserPage = () => {
       </div>
 
       <div className="card-crm shadow-sm border-0 p-4">
-        <Table columns={columns} data={users} loading={loading} />
+        <Table columns={columns} data={users} loading={loading} onRowDoubleClick={(event, user) => startEditing(user, event)} />
       </div>
 
       <CreateUserModal

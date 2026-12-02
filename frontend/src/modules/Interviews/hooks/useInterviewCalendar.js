@@ -7,8 +7,10 @@ import {
   updateInterview,
 } from '../../../services/api';
 import { EMPTY_INTERVIEW_FORM } from '../constants';
+import { useDeleteConfirmation } from '../../../context/DeleteConfirmationContext';
 
 const useInterviewCalendar = (activeCompany) => {
+  const { requestDelete } = useDeleteConfirmation();
   const [interviews, setInterviews] = useState([]);
   const [candidates, setCandidates] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -78,14 +80,17 @@ const useInterviewCalendar = (activeCompany) => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this interview event?')) return;
-    try {
-      await deleteInterview(id);
-      fetchAll();
-    } catch (requestError) {
-      alert(requestError.response?.data?.error || 'Failed to delete interview.');
-    }
+  const handleDelete = (interview) => {
+    requestDelete({
+      item: interview,
+      itemName: interview.candidateName || interview.clientName,
+      itemType: 'Interview',
+      message: 'This interview event will be permanently deleted and cannot be restored.',
+      onConfirm: async (item) => {
+        await deleteInterview(item._id);
+        await fetchAll();
+      },
+    });
   };
 
   return {

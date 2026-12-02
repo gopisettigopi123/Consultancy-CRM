@@ -44,7 +44,7 @@ const PermissionPage = () => {
       render: (role) => (
         <div className="d-flex gap-2">
           <Button variant="outline" size="sm" onClick={() => handleOpenModal(role)} icon={<MdEdit />} label="Edit Role" />
-          <Button variant="danger" size="sm" onClick={() => handleDeleteRole(role._id)} icon={<MdDelete />} label="Delete" />
+          <Button variant="danger" size="sm" onClick={() => handleDeleteRole(role)} icon={<MdDelete />} label="Delete" />
         </div>
       ),
     },
@@ -57,7 +57,7 @@ const PermissionPage = () => {
     {
       header: 'Actions',
       render: (permission) => (
-        <Button variant="danger" size="sm" onClick={() => handleDeletePermission(permission._id)} icon={<MdDelete />} label="Delete" />
+        <Button variant="danger" size="sm" onClick={() => handleDeletePermission(permission)} icon={<MdDelete />} label="Delete" />
       ),
     },
   ];

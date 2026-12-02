@@ -69,7 +69,7 @@ const InterviewCalendar = () => {
     {
       header: 'Actions',
       render: (interview) => (
-        <button className="btn-icon text-danger" title="Delete" onClick={() => handleDelete(interview._id)}>
+        <button className="btn-icon text-danger" title="Delete" onClick={() => handleDelete(interview)}>
           <MdDelete size={17} />
         </button>
       ),
