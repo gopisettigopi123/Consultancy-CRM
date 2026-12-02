@@ -1,0 +1,85 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const AppError = require('../utils/AppError');
+const { sendData } = require('../utils/apiResponse');
+const { normalizeCompany, withCompany, assignCompany } = require('../utils/companyScope');
+const { allowAccess } = require('../middlewares/permissionMiddleware');
+const { validateBody, validateQuery } = require('../middlewares/validationMiddleware');
+const errorMiddleware = require('../middlewares/errorMiddleware');
+
+const runMiddleware = (middleware, req) => new Promise((resolve) => {
+    middleware(req, {}, (error) => resolve(error));
+});
+
+const responseStub = () => ({
+    statusCode: 200,
+    status(code) {
+        this.statusCode = code;
+        return this;
+    },
+    json(body) {
+        this.body = body;
+        return this;
+    },
+});
+
+test('permission middleware preserves Admin bypass and checks role permissions', async () => {
+    const middleware = allowAccess({ roles: ['Marketing Team'], permissions: ['manage_submissions'] });
+
+    assert.equal(await runMiddleware(middleware, { user: { role: { name: 'Admin' } } }), undefined);
+    assert.equal(await runMiddleware(middleware, {
+        user: { role: { name: 'Recruiter', permissions: [{ slug: 'manage_submissions' }] } },
+    }), undefined);
+
+    const denied = await runMiddleware(middleware, { user: { role: { name: 'Viewer', permissions: [] } } });
+    assert.equal(denied.code, 'FORBIDDEN');
+    assert.equal(denied.statusCode, 403);
+});
+
+test('request validation rejects server-controlled fields and invalid query limits', async () => {
+    const bodyError = await runMiddleware(
+        validateBody({ allowed: ['name'], required: ['name'] }),
+        { body: { name: 'Example', createdBy: 'client-controlled' } },
+    );
+    assert.equal(bodyError.code, 'SERVER_CONTROLLED_FIELD');
+    assert.deepEqual(bodyError.extra.fields, ['createdBy']);
+
+    const queryError = await runMiddleware(
+        validateQuery({ allowed: ['page', 'limit'], maxLimit: 100 }),
+        { query: { page: '1', limit: '101' } },
+    );
+    assert.equal(queryError.code, 'INVALID_QUERY');
+    assert.equal(queryError.extra.maxLimit, 100);
+});
+
+test('company helpers scope reads and override client-supplied company on writes', () => {
+    assert.equal(normalizeCompany('alice'), 'ALICE');
+    assert.equal(normalizeCompany('unknown'), null);
+    assert.deepEqual(withCompany({ status: 'Selected' }, 'ALICE'), {
+        $and: [
+            { status: 'Selected' },
+            { $or: [{ company: 'ALICE' }, { company: { $exists: false } }, { company: null }, { company: '' }] },
+        ],
+    });
+    assert.deepEqual(assignCompany({ company: 'BNS', name: 'Example' }, 'CQ'), {
+        name: 'Example',
+        company: 'CQ',
+    });
+});
+
+test('success and application-error responses keep their established shapes', () => {
+    const successResponse = responseStub();
+    sendData(successResponse, [{ id: '1' }], 200, { count: 1 });
+    assert.equal(successResponse.statusCode, 200);
+    assert.deepEqual(successResponse.body, { success: true, count: 1, data: [{ id: '1' }] });
+
+    const errorResponse = responseStub();
+    errorMiddleware(new AppError('Invalid request', 400, { field: 'name' }, 'INVALID_FIELD_VALUE'), {}, errorResponse, () => {});
+    assert.equal(errorResponse.statusCode, 400);
+    assert.deepEqual(errorResponse.body, {
+        success: false,
+        error: 'Invalid request',
+        code: 'INVALID_FIELD_VALUE',
+        field: 'name',
+    });
+});
