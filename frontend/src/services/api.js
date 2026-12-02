@@ -74,10 +74,6 @@ export const createVendor = (data) => API.post('/vendors', data);
 export const updateVendor = (id, data) => API.put(`/vendors/${id}`, data);
 export const deleteVendor = (id) => API.delete(`/vendors/${id}`);
 
-// Submissions
-export const getAllSubmissions = (params) => API.get('/submissions', { params });
-export const createSubmission = (data) => API.post('/submissions', data);
-export const updateSubmission = (id, data) => API.put(`/submissions/${id}`, data);
 export const getSubmissionsByCandidate = (id) => API.get(`/submissions/candidate/${id}`);
 export const checkDuplicateSubmission = (params) => API.get('/submissions/check-duplicate', { params });
 
