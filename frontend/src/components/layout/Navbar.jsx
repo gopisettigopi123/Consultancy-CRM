@@ -25,7 +25,8 @@ const pageTitles = {
   '/permissions': 'Roles & Permissions',
   '/ai/tech-finder': 'AI Technology Finder',
   '/ai/jd-extractor': 'AI JD Extractor',
-  '/ai/resume-analyzer': 'AI Resume Analyzer',
+  '/ai/resume-studio': 'AI Resume Tailoring Studio',
+  '/ai/resume-analyzer': 'AI Resume Tailoring Studio',
   '/ai/smart-search': 'Smart Candidate Search',
   '/system-logs': 'System_Logs',
 };

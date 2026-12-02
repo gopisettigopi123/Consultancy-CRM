@@ -7,8 +7,28 @@ const ActivityLog = require('../models/ActivityLog');
 const JobRequirement = require('../models/JobRequirement');
 const Candidate = require('../models/Candidate');
 const { withCompany } = require('../utils/companyScope');
+const resumeStudioService = require('../services/resumeStudioService');
+const { classifyProviderError } = require('../services/aiRequestPolicy');
 
 const getTodayKey = () => new Date().toISOString().slice(0, 10);
+
+const respondAIError = (res, error) => {
+    if (error?.code && Number.isInteger(error.statusCode)) {
+        return res.status(error.statusCode).json({
+            success: false,
+            error: error.message,
+            code: error.code,
+            ...(error.extra || {}),
+        });
+    }
+
+    const safeError = classifyProviderError(error);
+    return res.status(safeError.statusCode).json({
+        success: false,
+        error: safeError.message,
+        code: safeError.code,
+    });
+};
 
 const safeLogActivity = async (userId, action, details) => {
     try {
@@ -35,13 +55,16 @@ exports.getAIStatus = async (req, res) => {
                 { $group: { _id: null, totalCost: { $sum: '$estimatedCostUsd' }, totalTokens: { $sum: '$totalTokens' }, totalCalls: { $sum: 1 } } },
             ]),
         ]);
+        const providerStatus = aiService.getProviderStatus();
 
         res.json({
             success: true,
             data: {
                 hubEnabled: aiConfig.features.hub,
-                geminiConfigured: Boolean(process.env.GEMINI_API_KEY || aiConfig.gemini.apiKey),
-                model: process.env.GEMINI_MODEL || aiConfig.gemini.model,
+                provider: aiConfig.provider,
+                providerStatus,
+                geminiConfigured: providerStatus.state !== 'not_configured',
+                model: aiConfig.gemini.model,
                 features: aiConfig.features,
                 quota: {
                     usedToday,
@@ -67,6 +90,18 @@ exports.getCandidatesForAI = async (req, res) => {
         res.json({ success: true, data: candidates });
     } catch (error) {
         res.status(500).json({ success: false, error: error.message });
+    }
+};
+
+// @desc    List job requirements available to the AI Resume Tailoring Studio
+// @route   GET /api/ai/resume-studio/requirements
+// @access  Private (use_ai_hub)
+exports.getRequirementsForResumeStudio = async (req, res) => {
+    try {
+        const requirements = await crmReadService.listRequirementsForAI(100, req.company);
+        res.json({ success: true, data: requirements });
+    } catch (error) {
+        res.status(error.statusCode || 500).json({ success: false, error: error.message });
     }
 };
 
@@ -109,7 +144,7 @@ exports.runTechFinder = async (req, res) => {
         await safeLogActivity(req.user._id, 'AI_TECH_FINDER', `Analyzed JD technologies (${company})`);
         res.json({ success: true, data });
     } catch (error) {
-        res.status(error.statusCode || 500).json({ success: false, error: error.message });
+        return respondAIError(res, error);
     }
 };
 
@@ -128,7 +163,7 @@ exports.runJDExtractor = async (req, res) => {
         await safeLogActivity(req.user._id, 'AI_JD_EXTRACTOR', `Extracted structured JD fields (${company})`);
         res.json({ success: true, data });
     } catch (error) {
-        res.status(error.statusCode || 500).json({ success: false, error: error.message });
+        return respondAIError(res, error);
     }
 };
 
@@ -175,7 +210,25 @@ exports.runResumeAnalyzer = async (req, res) => {
         await safeLogActivity(req.user._id, 'AI_RESUME_ANALYZER', `Analyzed resume${candidateName ? ` for ${candidateName}` : ''}`);
         res.json({ success: true, data });
     } catch (error) {
-        res.status(error.statusCode || 500).json({ success: false, error: error.message });
+        return respondAIError(res, error);
+    }
+};
+
+// @desc    Analyze resume evidence against a job description without modifying CRM records
+// @route   POST /api/ai/resume-studio/analyze
+// @access  Private (use_ai_hub)
+exports.runResumeStudioAnalysis = async (req, res) => {
+    try {
+        const input = await resumeStudioService.resolveResumeStudioInput(req, req.company || 'BNS');
+        const data = await aiService.analyzeResumeForStudio(input, {
+            userId: req.user._id,
+            company: req.company || 'BNS',
+        });
+
+        await safeLogActivity(req.user._id, 'AI_RESUME_STUDIO_ANALYSIS', 'Completed analysis-only resume match review');
+        res.json({ success: true, data });
+    } catch (error) {
+        return respondAIError(res, error);
     }
 };
 
@@ -226,7 +279,7 @@ exports.runSmartCandidateSearch = async (req, res) => {
             },
         });
     } catch (error) {
-        res.status(error.statusCode || 500).json({ success: false, error: error.message });
+        return respondAIError(res, error);
     }
 };
 

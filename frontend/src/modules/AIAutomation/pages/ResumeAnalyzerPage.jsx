@@ -1,6 +1,7 @@
 import { useCompany } from '../../../context/CompanyContext';
 import AIStatusBanner from '../components/AIStatusBanner';
 import ResumeAnalyzerResult from '../components/ResumeAnalyzerResult';
+import AIRequestError from '../components/AIRequestError';
 import useResumeAnalyzer from '../hooks/useResumeAnalyzer';
 import { MdFactCheck, MdAutoAwesome } from 'react-icons/md';
 
@@ -80,7 +81,7 @@ const ResumeAnalyzerPage = () => {
                 />
               </div>
 
-              {error && <div className="alert alert-danger py-2 px-3 mb-3" style={{ fontSize: '0.82rem' }}>{error}</div>}
+              <AIRequestError error={error} onRetry={() => handleAnalyze()} loading={loading} />
 
               <button
                 type="submit"

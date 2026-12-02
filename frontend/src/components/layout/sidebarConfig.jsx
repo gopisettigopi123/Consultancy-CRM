@@ -82,7 +82,7 @@ export const navSections = [
         items: [
           { label: 'AI Technology Finder', to: '/ai/tech-finder', icon: <MdCode />, permissions: ['use_ai_hub', 'manage_automations'] },
           { label: 'AI JD Extractor', to: '/ai/jd-extractor', icon: <MdDescription />, permissions: ['use_ai_hub', 'manage_automations'] },
-          { label: 'AI Resume Analyzer', to: '/ai/resume-analyzer', icon: <MdFactCheck />, permissions: ['use_ai_hub', 'manage_automations'] },
+          { label: 'AI Resume Tailoring Studio', to: '/ai/resume-studio', icon: <MdFactCheck />, permissions: ['use_ai_hub', 'manage_automations'] },
           { label: 'Smart Candidate Search', to: '/ai/smart-search', icon: <MdManageSearch />, permissions: ['use_ai_hub', 'manage_automations'] },
           { label: 'AI JD-to-Candidate Match', to: '/ai/jd-match', icon: <MdPersonSearch />, permissions: ['use_ai_hub', 'manage_automations'] },
         ],

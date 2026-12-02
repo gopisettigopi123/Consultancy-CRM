@@ -1,5 +1,6 @@
 import { MdAutoAwesome } from 'react-icons/md';
 import { SMART_SEARCH_STAGE_OPTIONS } from '../constants';
+import AIRequestError from './AIRequestError';
 
 const SmartSearchForm = ({
   query,
@@ -15,6 +16,7 @@ const SmartSearchForm = ({
   loading,
   error,
   onSubmit,
+  onRetry,
 }) => (
   <div className="crm-card mb-3">
     <form onSubmit={onSubmit}>
@@ -57,7 +59,7 @@ const SmartSearchForm = ({
         </div>
       </div>
     </form>
-    {error && <div className="alert alert-danger py-2 px-3 mt-3 mb-0" style={{ fontSize: '0.82rem' }}>{error}</div>}
+    <AIRequestError error={error} onRetry={onRetry} loading={loading} />
   </div>
 );
 

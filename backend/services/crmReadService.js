@@ -1,8 +1,9 @@
 const fs = require('fs');
 const path = require('path');
-const { PDFParse } = require('pdf-parse');
 const storageService = require('./storageService');
+const documentTextService = require('./documentTextService');
 const Candidate = require('../models/Candidate');
+const JobRequirement = require('../models/JobRequirement');
 const Training = require('../models/Training');
 const MockInterview = require('../models/MockInterview');
 const Marketing = require('../models/Marketing');
@@ -12,7 +13,7 @@ const { withCompany } = require('../utils/companyScope');
 const escapeRegex = (str = '') => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * Safely extracts text from a candidate's uploaded resume file (PDF or TXT).
+ * Safely extracts text from a candidate's uploaded PDF, DOCX, or TXT resume.
  * Strictly prevents path traversal outside backend/uploads/.
  */
 const readResumeFileText = async (resumeUrl) => {
@@ -26,38 +27,24 @@ const readResumeFileText = async (resumeUrl) => {
     }
 
     const ext = path.extname(safeFileName).toLowerCase();
-    if (ext === '.pdf') {
-        const buffer = await fs.promises.readFile(fullPath);
-        const parser = new PDFParse({ data: buffer });
-        try {
-            const parsed = await parser.getText();
-            return (parsed?.text || '').trim();
-        } finally {
-            if (typeof parser.destroy === 'function') {
-                await parser.destroy();
-            }
-        }
+    if (['.pdf', '.docx'].includes(ext)) {
+        return documentTextService.extractDocumentText(await fs.promises.readFile(fullPath), ext);
     }
-
-    if (['.txt', '.md', '.csv'].includes(ext)) {
-        const text = await fs.promises.readFile(fullPath, 'utf8');
-        return text.trim();
-    }
-
+    if (['.txt', '.md', '.csv'].includes(ext)) return (await fs.promises.readFile(fullPath, 'utf8')).trim();
     return '';
 };
 
 /**
  * Fetches a candidate record and extracts their stored resume text if available.
  */
-exports.getCandidateWithResumeText = async (candidateId, company) => {
+exports.getCandidateWithResumeText = async (candidateId, company, { includeResumeText = true } = {}) => {
     const candidate = await Candidate.findOne(withCompany({ _id: candidateId }, company)).lean();
     if (!candidate) {
         return { candidate: null, resumeText: '' };
     }
 
     let resumeText = '';
-    if (candidate.resumeUrl) {
+    if (includeResumeText && candidate.resumeUrl) {
         try {
             resumeText = await readResumeFileText(candidate.resumeUrl);
         } catch (err) {
@@ -69,11 +56,19 @@ exports.getCandidateWithResumeText = async (candidateId, company) => {
 };
 
 /**
- * Returns lightweight candidate options for AI Resume Analyzer selection.
+ * Returns lightweight candidate options for AI resume analysis.
  */
 exports.listCandidatesForAI = async (limit = 100, company) => {
     return Candidate.find(withCompany({}, company))
-        .select('fullName email technology experience location resumeUrl')
+        .select('fullName technology experience resumeUrl')
+        .sort({ createdAt: -1 })
+        .limit(limit)
+        .lean();
+};
+
+exports.listRequirementsForAI = async (limit = 100, company) => {
+    return JobRequirement.find(withCompany({}, company))
+        .select('jobTitle clientName experienceRequired location mandatorySkills preferredSkills description status')
         .sort({ createdAt: -1 })
         .limit(limit)
         .lean();

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getAICandidates, runResumeAnalyzer } from '../api';
+import { toAIError } from '../components/AIRequestError';
 
 const useResumeAnalyzer = (activeCompany) => {
   const [candidates, setCandidates] = useState([]);
@@ -10,6 +11,7 @@ const useResumeAnalyzer = (activeCompany) => {
   const [error, setError] = useState('');
   const [output, setOutput] = useState(null);
   const [refreshCount, setRefreshCount] = useState(0);
+  const requestInFlight = useRef(false);
 
   useEffect(() => {
     getAICandidates()
@@ -20,7 +22,9 @@ const useResumeAnalyzer = (activeCompany) => {
   }, []);
 
   const handleAnalyze = async (event) => {
-    event.preventDefault();
+    event?.preventDefault?.();
+    if (requestInFlight.current) return;
+    requestInFlight.current = true;
     setError('');
     setLoading(true);
     try {
@@ -35,8 +39,10 @@ const useResumeAnalyzer = (activeCompany) => {
         setRefreshCount((count) => count + 1);
       }
     } catch (requestError) {
-      setError(requestError.response?.data?.error || 'Failed to analyze resume.');
+      setError(toAIError(requestError, 'Failed to analyze the resume.'));
+      setRefreshCount((count) => count + 1);
     } finally {
+      requestInFlight.current = false;
       setLoading(false);
     }
   };

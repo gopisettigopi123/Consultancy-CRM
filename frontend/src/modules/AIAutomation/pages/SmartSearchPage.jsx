@@ -57,6 +57,7 @@ const SmartSearchPage = () => {
         loading={loading}
         error={error}
         onSubmit={handleSearch}
+        onRetry={() => handleSearch()}
       />
 
       <SmartSearchResults resultData={resultData} onSelectCandidate={setSelectedCandidateId} />

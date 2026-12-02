@@ -94,6 +94,13 @@ MONGO_URI=mongodb://localhost:27017/consultancy_crm
 JWT_SECRET=your_super_secret_jwt_key
 EMAIL_USER=your_gmail_address@gmail.com
 EMAIL_PASS=your_gmail_app_password
+GEMINI_API_KEY=your_gemini_api_key
+AI_PROVIDER=gemini
+AI_PRIMARY_MODEL=gemini-3.8-flash
+AI_FALLBACK_MODEL=gemini-3.6-flash
+AI_FALLBACK_ENABLED=false
+AI_MAX_RETRIES=2
+AI_REQUEST_TIMEOUT_MS=25000
 ```
 
 | Variable | Description | Default |
@@ -103,6 +110,15 @@ EMAIL_PASS=your_gmail_app_password
 | `JWT_SECRET` | Secret key for signing/verifying JWTs | Required |
 | `EMAIL_USER` | Gmail address for sending password reset OTPs | Required for OTP |
 | `EMAIL_PASS` | Gmail App Password for Nodemailer | Required for OTP |
+| `GEMINI_API_KEY` | Backend-only key for the configured Gemini provider | Required for live AI requests |
+| `AI_PROVIDER` | AI provider; currently only `gemini` is supported | `gemini` |
+| `AI_PRIMARY_MODEL` | Primary Gemini model; `GEMINI_MODEL` remains supported as a legacy alias | `gemini-3.8-flash` |
+| `AI_FALLBACK_MODEL` | Alternate Gemini model used only when fallback is enabled | `gemini-3.6-flash` |
+| `AI_FALLBACK_ENABLED` | Enables one fallback-model request after eligible primary failures | `false` |
+| `AI_MAX_RETRIES` | Maximum transient retries for the primary request (0–5) | `2` |
+| `AI_REQUEST_TIMEOUT_MS` | Total deadline across primary retries and fallback | `25000` |
+
+The Gemini fallback is disabled by default. Configure it only after confirming your provider access and organizational data-handling approval. The AI status endpoint does not send a health-check prompt; availability reflects a recent real AI request.
 
 ### Frontend (`frontend/.env`) *(Optional)*
 

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { copyToClipboard } from '../../../utils/clipboard';
 import { runJDExtractor } from '../api';
+import { toAIError } from '../components/AIRequestError';
 
 const useJDExtractor = (activeCompany) => {
   const [jdText, setJdText] = useState('');
@@ -9,9 +10,12 @@ const useJDExtractor = (activeCompany) => {
   const [output, setOutput] = useState(null);
   const [copied, setCopied] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
+  const requestInFlight = useRef(false);
 
   const handleExtract = async (event) => {
-    event.preventDefault();
+    event?.preventDefault?.();
+    if (requestInFlight.current) return;
+    requestInFlight.current = true;
     setError('');
     setLoading(true);
     try {
@@ -21,8 +25,10 @@ const useJDExtractor = (activeCompany) => {
         setRefreshCount((count) => count + 1);
       }
     } catch (requestError) {
-      setError(requestError.response?.data?.error || 'Failed to extract JD details.');
+      setError(toAIError(requestError, 'Failed to extract job description details.'));
+      setRefreshCount((count) => count + 1);
     } finally {
+      requestInFlight.current = false;
       setLoading(false);
     }
   };

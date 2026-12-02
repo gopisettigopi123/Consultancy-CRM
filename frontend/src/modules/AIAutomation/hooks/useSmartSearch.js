@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { runSmartSearch } from '../api';
+import { toAIError } from '../components/AIRequestError';
 
 const useSmartSearch = (activeCompany) => {
   const [query, setQuery] = useState('');
@@ -12,9 +13,12 @@ const useSmartSearch = (activeCompany) => {
   const [resultData, setResultData] = useState(null);
   const [selectedCandidateId, setSelectedCandidateId] = useState(null);
   const [refreshCount, setRefreshCount] = useState(0);
+  const requestInFlight = useRef(false);
 
   const handleSearch = async (event) => {
-    event.preventDefault();
+    event?.preventDefault?.();
+    if (requestInFlight.current) return;
+    requestInFlight.current = true;
     setError('');
     setLoading(true);
     try {
@@ -31,8 +35,10 @@ const useSmartSearch = (activeCompany) => {
         setRefreshCount((count) => count + 1);
       }
     } catch (requestError) {
-      setError(requestError.response?.data?.error || 'Smart search failed.');
+      setError(toAIError(requestError, 'Smart candidate search failed.'));
+      setRefreshCount((count) => count + 1);
     } finally {
+      requestInFlight.current = false;
       setLoading(false);
     }
   };

@@ -36,6 +36,7 @@ const aiRateAndQuotaGuard = async (req, res, next) => {
             return res.status(429).json({
                 success: false,
                 error: `AI rate limit exceeded (${aiConfig.limits.rateLimitPerMin} requests/minute). Please wait briefly.`,
+                code: 'CRM_RATE_LIMITED',
             });
         }
         timestamps.push(now);
@@ -52,6 +53,7 @@ const aiRateAndQuotaGuard = async (req, res, next) => {
             return res.status(429).json({
                 success: false,
                 error: `Daily AI usage quota reached (${aiConfig.limits.dailyLimitPerUser} live calls/day).`,
+                code: 'CRM_DAILY_QUOTA_EXCEEDED',
             });
         }
 

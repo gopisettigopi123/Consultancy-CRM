@@ -2,6 +2,7 @@ import { useCompany } from '../../../context/CompanyContext';
 import AIStatusBanner from '../components/AIStatusBanner';
 import TechFinderHistory from '../components/TechFinderHistory';
 import TechFinderResults from '../components/TechFinderResults';
+import AIRequestError from '../components/AIRequestError';
 import useTechFinder from '../hooks/useTechFinder';
 import { MdCode, MdAutoAwesome, MdClear } from 'react-icons/md';
 
@@ -59,7 +60,7 @@ const TechFinderPage = () => {
                 onChange={(event) => setJdText(event.target.value)}
                 required
               />
-              {error && <div className="alert alert-danger py-2 px-3 mb-3" style={{ fontSize: '0.82rem' }}>{error}</div>}
+              <AIRequestError error={error} onRetry={() => handleAnalyze()} loading={loading} />
               <button
                 type="submit"
                 className="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2"

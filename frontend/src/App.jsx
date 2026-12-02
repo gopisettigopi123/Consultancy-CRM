@@ -25,7 +25,7 @@ import SystemLogs from './pages/SystemLogs';
 import AccountPage from './pages/AccountPage';
 import TechFinderPage from './modules/AIAutomation/pages/TechFinderPage';
 import JDExtractorPage from './modules/AIAutomation/pages/JDExtractorPage';
-import ResumeAnalyzerPage from './modules/AIAutomation/pages/ResumeAnalyzerPage';
+import ResumeTailoringStudioPage from './modules/AIAutomation/pages/ResumeTailoringStudioPage';
 import SmartSearchPage from './modules/AIAutomation/pages/SmartSearchPage';
 import JDCandidateMatchPage from './modules/AIAutomation/pages/JDCandidateMatchPage';
 import JobRequirements from './pages/JobRequirements';
@@ -162,9 +162,15 @@ const App = () => {
               </ProtectedRoute>
             } />
 
+            <Route path="/ai/resume-studio" element={
+              <ProtectedRoute permissions={['use_ai_hub', 'manage_automations']}>
+                <Layout><ResumeTailoringStudioPage /></Layout>
+              </ProtectedRoute>
+            } />
+
             <Route path="/ai/resume-analyzer" element={
               <ProtectedRoute permissions={['use_ai_hub', 'manage_automations']}>
-                <Layout><ResumeAnalyzerPage /></Layout>
+                <Layout><ResumeTailoringStudioPage /></Layout>
               </ProtectedRoute>
             } />
 
