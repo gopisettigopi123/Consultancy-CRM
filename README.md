@@ -205,7 +205,8 @@ Seeded by `backend/scripts/initUserManagement.js`:
 ## Deployment
 
 - **Frontend (Vercel)**: `frontend/vercel.json` is pre-configured with SPA rewrites (`/(.*) -> /index.html`). Set `VITE_API_URL` in your Vercel environment variables to point to your deployed backend URL.
-- **Backend**: Deploy to any Node.js host (Render, Railway, EC2, etc.), configure the environment variables listed above, and ensure persistent storage if storing uploaded resumes locally in `backend/uploads/`.
+- **Backend**: Deploy to any Node.js host (Render, Railway, EC2, etc.) and configure the environment variables listed above. Resume files use `backend/uploads/` by default; set `UPLOADS_DIR` to the mounted directory when using persistent storage. On Render, the default filesystem is ephemeral, so local uploads are lost on restarts or deploys unless a persistent disk is mounted at the configured path.
+- **Resume privacy**: For compatibility, resume files continue to be served from `/uploads`. This is a public static route, not private file access. Do not store resumes that require access control there until an authenticated download flow and private storage backend are approved and implemented.
 
 -----------------------------AI automation-------------
 I have implemented the **AI & Automation Hub** as an independent, additive module — starting with the **first 4 requested features only** (**AI Technology Finder**, **AI JD Extractor**, **AI Resume Analyzer**, and **Smart Candidate Search**) — while leaving your existing Dashboard, theme, CSS, layout, authentication, and business workflows untouched.

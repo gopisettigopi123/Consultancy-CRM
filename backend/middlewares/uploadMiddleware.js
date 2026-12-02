@@ -1,12 +1,16 @@
 const multer = require('multer');
 const path = require('path');
+const storageService = require('../services/storageService');
 
 const storage = multer.diskStorage({
-    destination: (req, file, cb) => cb(null, 'uploads/'),
-    filename: (req, file, cb) => {
-        const safeName = path.basename(file.originalname).replace(/[^a-zA-Z0-9._-]/g, '_');
-        cb(null, `${Date.now()}-${safeName}`);
+    destination: (req, file, cb) => {
+        try {
+            cb(null, storageService.ensureUploadsDirectory());
+        } catch (err) {
+            cb(err);
+        }
     },
+    filename: (req, file, cb) => cb(null, storageService.createResumeFilename(file.originalname)),
 });
 
 const uploadResume = multer({

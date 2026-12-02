@@ -1,14 +1,13 @@
 const fs = require('fs');
 const path = require('path');
 const { PDFParse } = require('pdf-parse');
+const storageService = require('./storageService');
 const Candidate = require('../models/Candidate');
 const Training = require('../models/Training');
 const MockInterview = require('../models/MockInterview');
 const Marketing = require('../models/Marketing');
 const Submission = require('../models/Submission');
 const { withCompany } = require('../utils/companyScope');
-
-const UPLOADS_DIR = path.resolve(__dirname, '../uploads');
 
 const escapeRegex = (str = '') => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -19,11 +18,8 @@ const escapeRegex = (str = '') => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\
 const readResumeFileText = async (resumeUrl) => {
     if (!resumeUrl || typeof resumeUrl !== 'string') return '';
 
-    const safeFileName = path.basename(resumeUrl);
-    const fullPath = path.resolve(UPLOADS_DIR, safeFileName);
-    if (!fullPath.startsWith(UPLOADS_DIR)) {
-        throw new Error('Invalid resume file path');
-    }
+    const fullPath = storageService.getResumePath(resumeUrl);
+    const safeFileName = path.basename(fullPath);
 
     if (!fs.existsSync(fullPath)) {
         return '';
