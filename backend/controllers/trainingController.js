@@ -1,38 +1,20 @@
-const Training = require('../models/Training');
+const asyncHandler = require('../utils/asyncHandler');
+const { sendData } = require('../utils/apiResponse');
+const trainingService = require('../services/trainingService');
 
-exports.getAllTraining = async (req, res) => {
-    try {
-        const data = await Training.find().populate('candidate', 'fullName email phoneNumber');
-        res.json({ success: true, count: data.length, data });
-    } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
-    }
-};
+exports.getAllTraining = asyncHandler(async (req, res) => {
+    const result = await trainingService.list(req.company);
+    sendData(res, result.data, 200, { count: result.count });
+});
 
-exports.getTrainingByCandidate = async (req, res) => {
-    try {
-        const data = await Training.findOne({ candidate: req.params.candidateId }).populate('candidate', 'fullName email phoneNumber');
-        res.json({ success: true, data });
-    } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
-    }
-};
+exports.getTrainingByCandidate = asyncHandler(async (req, res) => {
+    sendData(res, await trainingService.getByCandidate(req.params.candidateId));
+});
 
-exports.createTraining = async (req, res) => {
-    try {
-        const data = await Training.create(req.body);
-        res.status(201).json({ success: true, data });
-    } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
-    }
-};
+exports.createTraining = asyncHandler(async (req, res) => {
+    sendData(res, await trainingService.create(req.body, req.company), 201);
+});
 
-exports.updateTraining = async (req, res) => {
-    try {
-        const data = await Training.findByIdAndUpdate(req.params.id, req.body, { new: true });
-        if (!data) return res.status(404).json({ success: false, error: 'Training record not found' });
-        res.json({ success: true, data });
-    } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
-    }
-};
+exports.updateTraining = asyncHandler(async (req, res) => {
+    sendData(res, await trainingService.update(req.params.id, req.body, req.company));
+});

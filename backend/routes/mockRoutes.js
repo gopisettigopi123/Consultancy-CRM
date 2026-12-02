@@ -1,13 +1,23 @@
 const express = require('express');
 const router = express.Router();
-const { protect, authorize } = require('../middlewares/authMiddleware');
+const { protect } = require('../middlewares/authMiddleware');
+const { allowAccess } = require('../middlewares/permissionMiddleware');
 const { getAllMocks, getMocksByCandidate, createMock, updateMock } = require('../controllers/mockController');
 
-router.route('/')
-    .get(protect, authorize('Admin', 'Training Team'), getAllMocks)
-    .post(protect, authorize('Admin', 'Training Team'), createMock);
+const viewMocks = allowAccess({
+    roles: ['Admin Team', 'Training Team'],
+    permissions: ['view_mocks', 'manage_mocks'],
+});
+const manageMocks = allowAccess({
+    roles: ['Admin Team', 'Training Team'],
+    permissions: ['manage_mocks'],
+});
 
-router.get('/candidate/:candidateId', protect, authorize('Admin', 'Training Team'), getMocksByCandidate);
-router.put('/:id', protect, authorize('Admin', 'Training Team'), updateMock);
+router.route('/')
+    .get(protect, viewMocks, getAllMocks)
+    .post(protect, manageMocks, createMock);
+
+router.get('/candidate/:candidateId', protect, viewMocks, getMocksByCandidate);
+router.put('/:id', protect, manageMocks, updateMock);
 
 module.exports = router;

@@ -30,6 +30,10 @@ const marketingSchema = new mongoose.Schema({
     notes: {
         type: String,
     },
+    company: {
+        type: String,
+        enum: ['BNS', 'CQ', 'TB', 'ALICE'],
+    },
 }, {
     timestamps: true,
 });

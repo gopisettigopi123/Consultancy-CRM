@@ -26,6 +26,10 @@ const mockInterviewSchema = new mongoose.Schema({
         type: String,
         enum: ['Pass', 'Fail'],
     },
+    company: {
+        type: String,
+        enum: ['BNS', 'CQ', 'TB', 'ALICE'],
+    },
 }, {
     timestamps: true,
 });

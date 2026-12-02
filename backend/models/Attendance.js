@@ -36,6 +36,10 @@ const attendanceSchema = new mongoose.Schema({
         type: String,
         default: '',
     },
+    company: {
+        type: String,
+        enum: ['BNS', 'CQ', 'TB', 'ALICE'],
+    },
 }, {
     timestamps: true,
 });

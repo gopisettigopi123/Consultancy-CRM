@@ -1,64 +1,21 @@
-const InterviewEvent = require('../models/InterviewEvent');
-const ActivityLog = require('../models/ActivityLog');
+const asyncHandler = require('../utils/asyncHandler');
+const { sendData } = require('../utils/apiResponse');
+const interviewService = require('../services/interviewService');
 
-exports.getInterviews = async (req, res) => {
-    try {
-        const { status, company } = req.query;
-        const query = {};
-        if (status) query.status = status;
-        if (company && company !== 'ALL') query.company = company;
+exports.getInterviews = asyncHandler(async (req, res) => {
+    const result = await interviewService.list(req.query, req.company);
+    sendData(res, result.data, 200, { count: result.count });
+});
 
-        const data = await InterviewEvent.find(query)
-            .populate('candidate', 'fullName email technology')
-            .sort({ interviewDate: 1 });
+exports.createInterview = asyncHandler(async (req, res) => {
+    sendData(res, await interviewService.create(req.body, req.company, req.user?._id), 201);
+});
 
-        res.json({ success: true, count: data.length, data });
-    } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
-    }
-};
+exports.updateInterview = asyncHandler(async (req, res) => {
+    sendData(res, await interviewService.update(req.params.id, req.body, req.company));
+});
 
-exports.createInterview = async (req, res) => {
-    try {
-        const payload = { ...req.body };
-        if (!payload.candidate) delete payload.candidate;
-
-        const data = await InterviewEvent.create(payload);
-
-        await ActivityLog.create({
-            user: req.user._id,
-            action: 'SCHEDULED_INTERVIEW',
-            details: `Scheduled ${data.round} interview for ${data.candidateName} (${data.clientName})`,
-        }).catch(() => {});
-
-        res.status(201).json({ success: true, data });
-    } catch (error) {
-        res.status(400).json({ success: false, error: error.message });
-    }
-};
-
-exports.updateInterview = async (req, res) => {
-    try {
-        const payload = { ...req.body };
-        if (!payload.candidate) delete payload.candidate;
-
-        const data = await InterviewEvent.findByIdAndUpdate(req.params.id, payload, {
-            new: true,
-            runValidators: true,
-        });
-        if (!data) return res.status(404).json({ success: false, error: 'Interview not found' });
-        res.json({ success: true, data });
-    } catch (error) {
-        res.status(400).json({ success: false, error: error.message });
-    }
-};
-
-exports.deleteInterview = async (req, res) => {
-    try {
-        const data = await InterviewEvent.findByIdAndDelete(req.params.id);
-        if (!data) return res.status(404).json({ success: false, error: 'Interview not found' });
-        res.json({ success: true, data: {} });
-    } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
-    }
-};
+exports.deleteInterview = asyncHandler(async (req, res) => {
+    await interviewService.remove(req.params.id);
+    sendData(res, {});
+});

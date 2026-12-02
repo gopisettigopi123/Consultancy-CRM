@@ -11,6 +11,10 @@ API.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  const company = localStorage.getItem('crm_active_company');
+  if (company) {
+    config.headers['X-Company'] = company;
+  }
   return config;
 });
 

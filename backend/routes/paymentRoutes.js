@@ -1,25 +1,23 @@
 const express = require('express');
 const {
-    getPayments,
-    createPayment,
-    updatePayment,
-    deletePayment
+    getPayments, createPayment, updatePayment, deletePayment,
 } = require('../controllers/paymentController');
-const { protect, authorize } = require('../middlewares/authMiddleware');
+const { protect } = require('../middlewares/authMiddleware');
+const { allowAccess } = require('../middlewares/permissionMiddleware');
 
 const router = express.Router();
 
+const viewFinance = allowAccess({
+    roles: ['Admin Team', 'Account'],
+    permissions: ['view_finance', 'manage_finance'],
+});
+const manageFinance = allowAccess({
+    roles: ['Admin Team', 'Account'],
+    permissions: ['manage_finance'],
+});
+
 router.use(protect);
-router.use(authorize('Admin', 'Account'));
-
-router
-    .route('/')
-    .get(getPayments)
-    .post(createPayment);
-
-router
-    .route('/:id')
-    .put(updatePayment)
-    .delete(deletePayment);
+router.route('/').get(viewFinance, getPayments).post(manageFinance, createPayment);
+router.route('/:id').put(manageFinance, updatePayment).delete(manageFinance, deletePayment);
 
 module.exports = router;

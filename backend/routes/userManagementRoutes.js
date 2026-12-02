@@ -1,50 +1,32 @@
 const express = require('express');
 const router = express.Router();
 const {
-    getPermissions,
-    createPermission,
-    deletePermission,
-    getRoles,
-    createRole,
-    updateRole,
-    deleteRole,
-    getUsers,
-    createUser,
-    updateUserRole,
-    deleteUser
+    getPermissions, createPermission, deletePermission,
+    getRoles, createRole, updateRole, deleteRole,
+    getUsers, createUser, updateUserRole, deleteUser,
 } = require('../controllers/userManagementController');
-const { protect, authorize } = require('../middlewares/authMiddleware');
+const { protect } = require('../middlewares/authMiddleware');
+const { allowAccess } = require('../middlewares/permissionMiddleware');
 
-// All routes are protected and require Admin role
+const manageUsers = allowAccess({
+    roles: ['Admin Team'],
+    permissions: ['manage_users'],
+});
+const manageRoles = allowAccess({
+    roles: ['Admin Team'],
+    permissions: ['manage_roles'],
+});
+
 router.use(protect);
-router.use(authorize('Admin'));
 
-// Permissions
-router.route('/permissions')
-    .get(getPermissions)
-    .post(createPermission);
+router.route('/permissions').get(manageRoles, getPermissions).post(manageRoles, createPermission);
+router.route('/permissions/:id').delete(manageRoles, deletePermission);
 
-router.route('/permissions/:id')
-    .delete(deletePermission);
+router.route('/roles').get(manageRoles, getRoles).post(manageRoles, createRole);
+router.route('/roles/:id').put(manageRoles, updateRole).delete(manageRoles, deleteRole);
 
-// Roles
-router.route('/roles')
-    .get(getRoles)
-    .post(createRole);
-
-router.route('/roles/:id')
-    .put(updateRole)
-    .delete(deleteRole);
-
-// Users
-router.route('/users')
-    .get(getUsers)
-    .post(createUser);
-
-router.route('/users/:id')
-    .delete(deleteUser);
-
-router.route('/users/:id/role')
-    .put(updateUserRole);
+router.route('/users').get(manageUsers, getUsers).post(manageUsers, createUser);
+router.route('/users/:id').delete(manageUsers, deleteUser);
+router.route('/users/:id/role').put(manageUsers, updateUserRole);
 
 module.exports = router;

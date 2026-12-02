@@ -1,38 +1,20 @@
-const MockInterview = require('../models/MockInterview');
+const asyncHandler = require('../utils/asyncHandler');
+const { sendData } = require('../utils/apiResponse');
+const mockService = require('../services/mockService');
 
-exports.getAllMocks = async (req, res) => {
-    try {
-        const data = await MockInterview.find().populate('candidate', 'fullName email technology');
-        res.json({ success: true, count: data.length, data });
-    } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
-    }
-};
+exports.getAllMocks = asyncHandler(async (req, res) => {
+    const result = await mockService.list(req.company);
+    sendData(res, result.data, 200, { count: result.count });
+});
 
-exports.getMocksByCandidate = async (req, res) => {
-    try {
-        const data = await MockInterview.find({ candidate: req.params.candidateId });
-        res.json({ success: true, data });
-    } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
-    }
-};
+exports.getMocksByCandidate = asyncHandler(async (req, res) => {
+    sendData(res, await mockService.getByCandidate(req.params.candidateId));
+});
 
-exports.createMock = async (req, res) => {
-    try {
-        const data = await MockInterview.create(req.body);
-        res.status(201).json({ success: true, data });
-    } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
-    }
-};
+exports.createMock = asyncHandler(async (req, res) => {
+    sendData(res, await mockService.create(req.body, req.company), 201);
+});
 
-exports.updateMock = async (req, res) => {
-    try {
-        const data = await MockInterview.findByIdAndUpdate(req.params.id, req.body, { new: true });
-        if (!data) return res.status(404).json({ success: false, error: 'Mock record not found' });
-        res.json({ success: true, data });
-    } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
-    }
-};
+exports.updateMock = asyncHandler(async (req, res) => {
+    sendData(res, await mockService.update(req.params.id, req.body, req.company));
+});

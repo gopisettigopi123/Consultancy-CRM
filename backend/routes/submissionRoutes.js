@@ -1,16 +1,27 @@
 const express = require('express');
 const router = express.Router();
-const { protect, authorize } = require('../middlewares/authMiddleware');
-const { getAllSubmissions, createSubmission, updateSubmission, getSubmissionsByCandidate, checkDuplicateSubmission } = require('../controllers/submissionController');
+const { protect } = require('../middlewares/authMiddleware');
+const { allowAccess } = require('../middlewares/permissionMiddleware');
+const {
+    getAllSubmissions, createSubmission, updateSubmission,
+    getSubmissionsByCandidate, checkDuplicateSubmission,
+} = require('../controllers/submissionController');
 
-router.get('/check-duplicate', protect, authorize('Admin', 'Marketing Team'), checkDuplicateSubmission);
+const viewSubmissions = allowAccess({
+    roles: ['Admin Team', 'Marketing Team'],
+    permissions: ['view_submissions', 'manage_submissions'],
+});
+const manageSubmissions = allowAccess({
+    roles: ['Admin Team', 'Marketing Team'],
+    permissions: ['manage_submissions'],
+});
 
+router.get('/check-duplicate', protect, viewSubmissions, checkDuplicateSubmission);
 router.route('/')
-    .get(protect, authorize('Admin', 'Marketing Team'), getAllSubmissions)
-    .post(protect, authorize('Admin', 'Marketing Team'), createSubmission);
+    .get(protect, viewSubmissions, getAllSubmissions)
+    .post(protect, manageSubmissions, createSubmission);
 
 router.get('/candidate/:candidateId', protect, getSubmissionsByCandidate);
-router.put('/:id', protect, authorize('Admin', 'Marketing Team'), updateSubmission);
+router.put('/:id', protect, manageSubmissions, updateSubmission);
 
 module.exports = router;
-

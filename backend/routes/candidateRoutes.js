@@ -1,28 +1,31 @@
 const express = require('express');
 const router = express.Router();
-const multer = require('multer');
-const path = require('path');
-const { protect, authorize } = require('../middlewares/authMiddleware');
+const { protect } = require('../middlewares/authMiddleware');
+const { allowAccess } = require('../middlewares/permissionMiddleware');
+const { resumeUpload } = require('../middlewares/uploadMiddleware');
 const {
     getCandidates, getCandidate, createCandidate,
-    updateCandidate, deleteCandidate, exportCandidates
+    updateCandidate, deleteCandidate, exportCandidates,
 } = require('../controllers/candidateController');
 
-// Multer config for resume uploads
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => cb(null, 'uploads/'),
-    filename: (req, file, cb) => cb(null, `${Date.now()}-${file.originalname}`)
+const viewCandidates = allowAccess({
+    roles: ['Admin Team', 'Marketing Team', 'HR Team'],
+    permissions: ['view_candidates', 'manage_candidates'],
 });
-const upload = multer({ storage });
+const manageCandidates = allowAccess({
+    roles: ['Admin Team', 'Marketing Team', 'HR Team'],
+    permissions: ['manage_candidates', 'view_candidates'],
+});
+const adminOnly = allowAccess({});
 
-router.get('/export', protect, exportCandidates);
+router.get('/export', protect, viewCandidates, exportCandidates);
 router.route('/')
     .get(protect, getCandidates)
-    .post(protect, upload.single('resume'), createCandidate);
+    .post(protect, manageCandidates, resumeUpload, createCandidate);
 
 router.route('/:id')
     .get(protect, getCandidate)
-    .put(protect, updateCandidate)
-    .delete(protect, authorize('Admin'), deleteCandidate);
+    .put(protect, manageCandidates, resumeUpload, updateCandidate)
+    .delete(protect, adminOnly, deleteCandidate);
 
 module.exports = router;

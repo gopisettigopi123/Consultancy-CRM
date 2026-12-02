@@ -256,7 +256,7 @@ const Sidebar = ({ isOpen, isCollapsed = false, onToggleCollapse, onClose }) => 
               onClick={() => document.querySelector('.topbar-actions .user-badge')?.click()}
             >
               <div className="sidebar-user-name">{user.name}</div>
-              <div className="sidebar-user-role">{user.role?.name || 'User'}</div>
+              <div className="sidebar-user-role">{user.email || 'User'}</div>
             </div>
           </div>
         )}

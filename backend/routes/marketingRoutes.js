@@ -1,13 +1,23 @@
 const express = require('express');
 const router = express.Router();
-const { protect, authorize } = require('../middlewares/authMiddleware');
+const { protect } = require('../middlewares/authMiddleware');
+const { allowAccess } = require('../middlewares/permissionMiddleware');
 const { getAllMarketing, getMarketingByCandidate, createMarketing, updateMarketing } = require('../controllers/marketingController');
 
-router.route('/')
-    .get(protect, authorize('Admin', 'Marketing Team'), getAllMarketing)
-    .post(protect, authorize('Admin', 'Marketing Team'), createMarketing);
+const viewMarketing = allowAccess({
+    roles: ['Admin Team', 'Marketing Team'],
+    permissions: ['view_marketing', 'manage_marketing'],
+});
+const manageMarketing = allowAccess({
+    roles: ['Admin Team', 'Marketing Team'],
+    permissions: ['manage_marketing'],
+});
 
-router.get('/candidate/:candidateId', protect, authorize('Admin', 'Marketing Team'), getMarketingByCandidate);
-router.put('/:id', protect, authorize('Admin', 'Marketing Team'), updateMarketing);
+router.route('/')
+    .get(protect, viewMarketing, getAllMarketing)
+    .post(protect, manageMarketing, createMarketing);
+
+router.get('/candidate/:candidateId', protect, viewMarketing, getMarketingByCandidate);
+router.put('/:id', protect, manageMarketing, updateMarketing);
 
 module.exports = router;

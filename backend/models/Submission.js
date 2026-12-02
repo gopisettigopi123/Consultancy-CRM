@@ -27,6 +27,10 @@ const submissionSchema = new mongoose.Schema({
         enum: ['Submitted', 'Interview Scheduled', 'Rejected', 'Selected'],
         default: 'Submitted',
     },
+    company: {
+        type: String,
+        enum: ['BNS', 'CQ', 'TB', 'ALICE'],
+    },
 }, {
     timestamps: true,
 });

@@ -25,6 +25,10 @@ const vendorSchema = new mongoose.Schema({
     client: {
         type: String,
     },
+    company: {
+        type: String,
+        enum: ['BNS', 'CQ', 'TB', 'ALICE'],
+    },
 }, {
     timestamps: true,
 });

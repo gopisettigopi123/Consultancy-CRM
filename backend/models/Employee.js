@@ -40,6 +40,10 @@ const employeeSchema = new mongoose.Schema({
         enum: ['Active', 'On Leave', 'Terminated'],
         default: 'Active',
     },
+    company: {
+        type: String,
+        enum: ['BNS', 'CQ', 'TB', 'ALICE'],
+    },
 }, {
     timestamps: true,
 });

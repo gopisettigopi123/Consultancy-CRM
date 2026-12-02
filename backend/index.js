@@ -16,6 +16,7 @@ const app = express();
 
 // Middleware
 app.use(express.json());
+app.use(require('./middlewares/companyMiddleware'));
 // app.use(cors());
 app.use(cors({
     // origin: ['http://localhost:5173', 'https://consultancy-crm-omega.vercel.app'], // Removed trailing slash
@@ -62,14 +63,7 @@ app.use('/api/hr', hrRoutes);
 app.use('/api/requirements', jobRequirementRoutes);
 app.use('/api/interviews', interviewRoutes);
 
-// Error Handler Middleware
-app.use((err, req, res, next) => {
-    console.error(err.stack);
-    res.status(500).json({
-        success: false,
-        error: err.message || 'Server Error'
-    });
-});
+app.use(require('./middlewares/errorMiddleware'));
 
 /**
  * Get local IPv4 address
