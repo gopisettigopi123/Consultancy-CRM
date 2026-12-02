@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const AppError = require('../utils/AppError');
 
 const protect = async (req, res, next) => {
     let token;
@@ -15,14 +16,15 @@ const protect = async (req, res, next) => {
                 path: 'role',
                 populate: { path: 'permissions' }
             });
+            if (!req.user) throw new AppError('User account no longer exists', 401, {}, 'UNAUTHORIZED');
             return next();
         } catch (error) {
-            console.error(error);
-            return res.status(401).json({ success: false, error: 'Not authorized, token failed' });
+            if (error instanceof AppError) return next(error);
+            return next(new AppError('Not authorized, token failed', 401, {}, 'UNAUTHORIZED'));
         }
     }
 
-    return res.status(401).json({ success: false, error: 'Not authorized, no token' });
+    return next(new AppError('Not authorized, no token', 401, {}, 'UNAUTHORIZED'));
 };
 
 const authorize = (...roles) => {

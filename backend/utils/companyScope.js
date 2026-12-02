@@ -35,11 +35,9 @@ const companyMatchStage = (company) => {
 };
 
 const assignCompany = (payload, company) => {
-    const explicit = normalizeCompany(payload.company);
     const active = normalizeCompany(company);
-    if (explicit) payload.company = explicit;
-    else if (payload.company !== undefined) delete payload.company;
-    else if (active) payload.company = active;
+    if (payload.company !== undefined) delete payload.company;
+    if (active) payload.company = active;
     return payload;
 };
 

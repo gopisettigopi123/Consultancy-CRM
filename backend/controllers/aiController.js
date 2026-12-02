@@ -93,7 +93,8 @@ exports.getAIHistory = async (req, res) => {
 // @access  Private (use_ai_hub)
 exports.runTechFinder = async (req, res) => {
     try {
-        const { jdText, company = 'BNS' } = req.body;
+        const { jdText } = req.body;
+        const company = req.company || 'BNS';
         if (!jdText || String(jdText).trim().length < 20) {
             return res.status(400).json({ success: false, error: 'Please provide a job description of at least 20 characters.' });
         }
@@ -111,7 +112,8 @@ exports.runTechFinder = async (req, res) => {
 // @access  Private (use_ai_hub)
 exports.runJDExtractor = async (req, res) => {
     try {
-        const { jdText, company = 'BNS' } = req.body;
+        const { jdText } = req.body;
+        const company = req.company || 'BNS';
         if (!jdText || String(jdText).trim().length < 20) {
             return res.status(400).json({ success: false, error: 'Please provide an unstructured job description of at least 20 characters.' });
         }
@@ -129,7 +131,8 @@ exports.runJDExtractor = async (req, res) => {
 // @access  Private (use_ai_hub)
 exports.runResumeAnalyzer = async (req, res) => {
     try {
-        const { jdText, resumeText, candidateId, company = 'BNS' } = req.body;
+        const { jdText, resumeText, candidateId } = req.body;
+        const company = req.company || 'BNS';
         if (!jdText || String(jdText).trim().length < 20) {
             return res.status(400).json({ success: false, error: 'Please provide a job description of at least 20 characters.' });
         }
@@ -175,7 +178,8 @@ exports.runResumeAnalyzer = async (req, res) => {
 // @access  Private (use_ai_hub)
 exports.runSmartCandidateSearch = async (req, res) => {
     try {
-        const { query, technology, minExperience, location, availabilityStage, company = 'BNS' } = req.body;
+        const { query, technology, minExperience, location, availabilityStage } = req.body;
+        const company = req.company || 'BNS';
         let parsedFilters = {
             technologies: technology ? [technology] : [],
             skills: [],

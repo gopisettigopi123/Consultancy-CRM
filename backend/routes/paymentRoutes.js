@@ -4,6 +4,7 @@ const {
 } = require('../controllers/paymentController');
 const { protect } = require('../middlewares/authMiddleware');
 const { allowAccess } = require('../middlewares/permissionMiddleware');
+const { validateObjectIdParams, validateBody } = require('../middlewares/validationMiddleware');
 
 const router = express.Router();
 
@@ -17,7 +18,22 @@ const manageFinance = allowAccess({
 });
 
 router.use(protect);
-router.route('/').get(viewFinance, getPayments).post(manageFinance, createPayment);
-router.route('/:id').put(manageFinance, updatePayment).delete(manageFinance, deletePayment);
+router.route('/')
+    .get(viewFinance, getPayments)
+    .post(manageFinance, validateBody({
+        allowed: ['candidate', 'company', 'amount', 'dueDate', 'status'],
+        required: ['candidate', 'company', 'amount', 'dueDate'],
+        numbers: ['amount'],
+        objectIds: ['candidate'],
+        enums: { status: ['Upcoming', 'Paid', 'Overdue'] },
+    }), createPayment);
+router.route('/:id')
+    .put(manageFinance, validateObjectIdParams('id'), validateBody({
+        allowed: ['candidate', 'company', 'amount', 'dueDate', 'status'],
+        numbers: ['amount'],
+        objectIds: ['candidate'],
+        enums: { status: ['Upcoming', 'Paid', 'Overdue'] },
+    }), updatePayment)
+    .delete(manageFinance, validateObjectIdParams('id'), deletePayment);
 
 module.exports = router;

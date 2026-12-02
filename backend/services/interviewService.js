@@ -12,11 +12,9 @@ const FIELDS = [
 const prepare = (body, company) => {
     const payload = pick(body, FIELDS);
     if (!payload.candidate) delete payload.candidate;
-    const explicit = normalizeCompany(payload.company);
     const active = normalizeCompany(company);
-    if (explicit) payload.company = explicit;
-    else if (active && payload.company === undefined) payload.company = active;
-    else if (!explicit) delete payload.company;
+    if (payload.company !== undefined) delete payload.company;
+    if (active) payload.company = active;
     return payload;
 };
 

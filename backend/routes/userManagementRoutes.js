@@ -7,6 +7,7 @@ const {
 } = require('../controllers/userManagementController');
 const { protect } = require('../middlewares/authMiddleware');
 const { allowAccess } = require('../middlewares/permissionMiddleware');
+const { validateObjectIdParams, validateBody } = require('../middlewares/validationMiddleware');
 
 const manageUsers = allowAccess({
     roles: ['Admin Team'],
@@ -19,14 +20,38 @@ const manageRoles = allowAccess({
 
 router.use(protect);
 
-router.route('/permissions').get(manageRoles, getPermissions).post(manageRoles, createPermission);
-router.route('/permissions/:id').delete(manageRoles, deletePermission);
+router.route('/permissions')
+    .get(manageRoles, getPermissions)
+    .post(manageRoles, validateBody({
+        allowed: ['name', 'slug', 'module'],
+        required: ['name', 'slug', 'module'],
+    }), createPermission);
+router.route('/permissions/:id').delete(manageRoles, validateObjectIdParams('id'), deletePermission);
 
-router.route('/roles').get(manageRoles, getRoles).post(manageRoles, createRole);
-router.route('/roles/:id').put(manageRoles, updateRole).delete(manageRoles, deleteRole);
+router.route('/roles')
+    .get(manageRoles, getRoles)
+    .post(manageRoles, validateBody({
+        allowed: ['name', 'permissions', 'description'],
+        required: ['name'],
+    }), createRole);
+router.route('/roles/:id')
+    .put(manageRoles, validateObjectIdParams('id'), validateBody({
+        allowed: ['name', 'permissions', 'description'],
+    }), updateRole)
+    .delete(manageRoles, validateObjectIdParams('id'), deleteRole);
 
-router.route('/users').get(manageUsers, getUsers).post(manageUsers, createUser);
-router.route('/users/:id').delete(manageUsers, deleteUser);
-router.route('/users/:id/role').put(manageUsers, updateUserRole);
+router.route('/users')
+    .get(manageUsers, getUsers)
+    .post(manageUsers, validateBody({
+        allowed: ['name', 'email', 'password', 'role'],
+        required: ['name', 'email', 'password', 'role'],
+        objectIds: ['role'],
+    }), createUser);
+router.route('/users/:id').delete(manageUsers, validateObjectIdParams('id'), deleteUser);
+router.route('/users/:id/role').put(manageUsers, validateObjectIdParams('id'), validateBody({
+    allowed: ['role'],
+    required: ['role'],
+    objectIds: ['role'],
+}), updateUserRole);
 
 module.exports = router;

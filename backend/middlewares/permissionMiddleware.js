@@ -3,10 +3,12 @@
  * A request also passes when the role name is listed, or the role holds any listed permission slug.
  * Empty roles and permissions means Admin only.
  */
+const AppError = require('../utils/AppError');
+
 const allowAccess = ({ roles = [], permissions = [] } = {}) => {
     return (req, res, next) => {
         if (!req.user || !req.user.role) {
-            return res.status(403).json({ success: false, error: 'Access denied: no role assigned' });
+            return next(new AppError('Access denied: no role assigned', 403, {}, 'FORBIDDEN'));
         }
 
         const roleName = req.user.role.name || req.user.role;
@@ -17,12 +19,14 @@ const allowAccess = ({ roles = [], permissions = [] } = {}) => {
         if (permissions.some((slug) => userSlugs.has(slug))) return next();
 
         const needed = [...roles, ...permissions];
-        return res.status(403).json({
-            success: false,
-            error: needed.length
+        return next(new AppError(
+            needed.length
                 ? `Permission denied. Requires one of: ${needed.join(', ')}`
                 : 'Permission denied. Admin access is required.',
-        });
+            403,
+            {},
+            'FORBIDDEN'
+        ));
     };
 };
 

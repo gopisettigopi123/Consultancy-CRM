@@ -3,6 +3,7 @@ const router = express.Router();
 const { protect } = require('../middlewares/authMiddleware');
 const { allowAccess } = require('../middlewares/permissionMiddleware');
 const { resumeUpload } = require('../middlewares/uploadMiddleware');
+const { validateObjectIdParams, validateBody, validateQuery } = require('../middlewares/validationMiddleware');
 const {
     getCandidates, getCandidate, createCandidate,
     updateCandidate, deleteCandidate, exportCandidates,
@@ -20,12 +21,19 @@ const adminOnly = allowAccess({});
 
 router.get('/export', protect, viewCandidates, exportCandidates);
 router.route('/')
-    .get(protect, getCandidates)
-    .post(protect, manageCandidates, resumeUpload, createCandidate);
+    .get(protect, viewCandidates, validateQuery({ allowed: ['search', 'technology', 'location', 'page', 'limit'] }), getCandidates)
+    .post(protect, manageCandidates, resumeUpload, validateBody({
+        allowed: ['fullName', 'email', 'phoneNumber', 'technology', 'experience', 'linkedinProfile', 'location', 'drivingLicense', 'whatsappNumber', 'company'],
+        required: ['fullName', 'email', 'phoneNumber', 'technology', 'experience'],
+        numbers: ['experience'],
+    }), createCandidate);
 
 router.route('/:id')
-    .get(protect, getCandidate)
-    .put(protect, manageCandidates, resumeUpload, updateCandidate)
-    .delete(protect, adminOnly, deleteCandidate);
+    .get(protect, viewCandidates, validateObjectIdParams('id'), getCandidate)
+    .put(protect, manageCandidates, validateObjectIdParams('id'), resumeUpload, validateBody({
+        allowed: ['fullName', 'email', 'phoneNumber', 'technology', 'experience', 'linkedinProfile', 'location', 'drivingLicense', 'whatsappNumber', 'company'],
+        numbers: ['experience'],
+    }), updateCandidate)
+    .delete(protect, adminOnly, validateObjectIdParams('id'), deleteCandidate);
 
 module.exports = router;
