@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { matchJDCandidates } from '../api';
-import { getRequirements } from '../../../services/api';
+import { getRequirements } from '../../JobRequirements/api';
 import AIStatusBanner from '../components/AIStatusBanner';
 import Table from '../../../components/ui/Table';
 import Badge from '../../../components/ui/Badge';

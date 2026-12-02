@@ -1,0 +1,18 @@
+export const EMPTY_REQUIREMENT_FORM = {
+  jobTitle: '',
+  clientName: '',
+  vendor: '',
+  vendorName: '',
+  company: 'BNS',
+  experienceRequired: '',
+  location: '',
+  workArrangement: 'Remote',
+  employmentType: 'C2C',
+  rate: '',
+  duration: '',
+  mandatorySkills: '',
+  preferredSkills: '',
+  description: '',
+  status: 'Open',
+  priority: 'Medium',
+};

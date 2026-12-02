@@ -81,20 +81,11 @@ export const updateSubmission = (id, data) => API.put(`/submissions/${id}`, data
 export const getSubmissionsByCandidate = (id) => API.get(`/submissions/candidate/${id}`);
 export const checkDuplicateSubmission = (params) => API.get('/submissions/check-duplicate', { params });
 
-// Job Requirements
-export const getRequirements = (params) => API.get('/requirements', { params });
-export const createRequirement = (data) => API.post('/requirements', data);
-export const updateRequirement = (id, data) => API.put(`/requirements/${id}`, data);
-export const deleteRequirement = (id) => API.delete(`/requirements/${id}`);
-
 // Interview Calendar
 export const getInterviews = (params) => API.get('/interviews', { params });
 export const createInterview = (data) => API.post('/interviews', data);
 export const updateInterview = (id, data) => API.put(`/interviews/${id}`, data);
 export const deleteInterview = (id) => API.delete(`/interviews/${id}`);
-
-// Dashboard
-export const getDashboardStats = (config = {}) => API.get('/dashboard/stats', config);
 
 // Payments
 export const getAllPayments = () => API.get('/payments');
