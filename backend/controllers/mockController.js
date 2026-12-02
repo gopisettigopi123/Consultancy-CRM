@@ -8,7 +8,7 @@ exports.getAllMocks = asyncHandler(async (req, res) => {
 });
 
 exports.getMocksByCandidate = asyncHandler(async (req, res) => {
-    sendData(res, await mockService.getByCandidate(req.params.candidateId));
+    sendData(res, await mockService.getByCandidate(req.params.candidateId, req.company));
 });
 
 exports.createMock = asyncHandler(async (req, res) => {

@@ -6,6 +6,7 @@ const Training = require('../models/Training');
 const MockInterview = require('../models/MockInterview');
 const Marketing = require('../models/Marketing');
 const Submission = require('../models/Submission');
+const { withCompany } = require('../utils/companyScope');
 
 const UPLOADS_DIR = path.resolve(__dirname, '../uploads');
 
@@ -53,8 +54,8 @@ const readResumeFileText = async (resumeUrl) => {
 /**
  * Fetches a candidate record and extracts their stored resume text if available.
  */
-exports.getCandidateWithResumeText = async (candidateId) => {
-    const candidate = await Candidate.findById(candidateId).lean();
+exports.getCandidateWithResumeText = async (candidateId, company) => {
+    const candidate = await Candidate.findOne(withCompany({ _id: candidateId }, company)).lean();
     if (!candidate) {
         return { candidate: null, resumeText: '' };
     }
@@ -74,8 +75,8 @@ exports.getCandidateWithResumeText = async (candidateId) => {
 /**
  * Returns lightweight candidate options for AI Resume Analyzer selection.
  */
-exports.listCandidatesForAI = async (limit = 100) => {
-    return Candidate.find()
+exports.listCandidatesForAI = async (limit = 100, company) => {
+    return Candidate.find(withCompany({}, company))
         .select('fullName email technology experience location resumeUrl')
         .sort({ createdAt: -1 })
         .limit(limit)
@@ -86,7 +87,7 @@ exports.listCandidatesForAI = async (limit = 100) => {
  * Executes a safe, structured candidate search using validated filter fields.
  * AI never generates raw MongoDB queries.
  */
-exports.executeStructuredCandidateSearch = async (filters = {}) => {
+exports.executeStructuredCandidateSearch = async (filters = {}, company) => {
     const query = {};
     const andClauses = [];
 
@@ -135,7 +136,7 @@ exports.executeStructuredCandidateSearch = async (filters = {}) => {
         query.$and = andClauses;
     }
 
-    const candidates = await Candidate.find(query)
+    const candidates = await Candidate.find(withCompany(query, company))
         .select('fullName email phoneNumber technology experience location resumeUrl createdAt')
         .sort({ experience: -1, createdAt: -1 })
         .limit(30)
@@ -146,10 +147,10 @@ exports.executeStructuredCandidateSearch = async (filters = {}) => {
     const candidateIds = candidates.map((c) => c._id);
 
     const [trainings, mocks, marketings, submissions] = await Promise.all([
-        Training.find({ candidate: { $in: candidateIds } }).select('candidate batchName finalMock mockGiven').lean(),
-        MockInterview.find({ candidate: { $in: candidateIds } }).select('candidate mockType status score').lean(),
-        Marketing.find({ candidate: { $in: candidateIds } }).select('candidate marketingStartDate vendorSubmissionCount').lean(),
-        Submission.find({ candidate: { $in: candidateIds } }).select('candidate status clientName').lean(),
+        Training.find(withCompany({ candidate: { $in: candidateIds } }, company)).select('candidate batchName finalMock mockGiven').lean(),
+        MockInterview.find(withCompany({ candidate: { $in: candidateIds } }, company)).select('candidate mockType status score').lean(),
+        Marketing.find(withCompany({ candidate: { $in: candidateIds } }, company)).select('candidate marketingStartDate vendorSubmissionCount').lean(),
+        Submission.find(withCompany({ candidate: { $in: candidateIds } }, company)).select('candidate status clientName').lean(),
     ]);
 
     const trainingMap = new Map(trainings.map((t) => [String(t.candidate), t]));

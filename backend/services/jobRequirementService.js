@@ -1,7 +1,8 @@
 const JobRequirement = require('../models/JobRequirement');
+const Vendor = require('../models/Vendor');
 const AppError = require('../utils/AppError');
 const { pick, toStringList } = require('../utils/pick');
-const { normalizeCompany } = require('../utils/companyScope');
+const { normalizeCompany, withCompany } = require('../utils/companyScope');
 const { contains } = require('../utils/query');
 const { recordActivity } = require('./activityService');
 
@@ -56,6 +57,10 @@ const create = async (body, company, userId) => {
     if (!payload.jobTitle || !payload.clientName) {
         throw new AppError('Missing required fields: jobTitle, clientName', 400);
     }
+    if (payload.vendor && company && company !== 'ALL') {
+        const vendor = await Vendor.findOne(withCompany({ _id: payload.vendor }, company)).select('_id').lean();
+        if (!vendor) throw new AppError('Vendor does not belong to the active company', 400);
+    }
     const data = await JobRequirement.create(payload);
     await recordActivity(userId, 'CREATED_REQUIREMENT', `Created requirement ${data.requirementCode}: ${data.jobTitle} (${data.clientName})`);
     return data;
@@ -64,13 +69,13 @@ const create = async (body, company, userId) => {
 const update = async (id, body, company) => {
     const payload = prepare(body, company);
     delete payload.createdBy;
-    const data = await JobRequirement.findByIdAndUpdate(id, payload, { new: true, runValidators: true });
+    const data = await JobRequirement.findOneAndUpdate(withCompany({ _id: id }, company), payload, { new: true, runValidators: true });
     if (!data) throw new AppError('Requirement not found', 404);
     return data;
 };
 
-const remove = async (id) => {
-    const data = await JobRequirement.findByIdAndDelete(id);
+const remove = async (id, company) => {
+    const data = await JobRequirement.findOneAndDelete(withCompany({ _id: id }, company));
     if (!data) throw new AppError('Requirement not found', 404);
 };
 

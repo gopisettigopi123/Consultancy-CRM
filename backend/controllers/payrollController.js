@@ -15,6 +15,6 @@ exports.updatePayroll = asyncHandler(async (req, res) => {
 });
 
 exports.deletePayroll = asyncHandler(async (req, res) => {
-    await payrollService.remove(req.params.id);
+    await payrollService.remove(req.params.id, req.company);
     sendData(res, {});
 });

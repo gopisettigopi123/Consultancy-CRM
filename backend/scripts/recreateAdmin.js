@@ -30,6 +30,7 @@ const restoreAdmin = async () => {
         if (adminUser) {
             console.log(`Admin user ${adminEmail} already exists. Updating role...`);
             adminUser.role = adminRole._id;
+            adminUser.allowedCompanies = ['BNS', 'CQ', 'TB', 'ALICE'];
             await adminUser.save();
         } else {
             console.log(`Creating fresh Admin user: ${adminEmail}`);
@@ -37,7 +38,8 @@ const restoreAdmin = async () => {
                 name: 'Admin User',
                 email: adminEmail,
                 password: 'password123', // User should change this immediately
-                role: adminRole._id
+                role: adminRole._id,
+                allowedCompanies: ['BNS', 'CQ', 'TB', 'ALICE']
             });
         }
 

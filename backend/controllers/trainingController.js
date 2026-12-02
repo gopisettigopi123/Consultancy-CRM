@@ -8,7 +8,7 @@ exports.getAllTraining = asyncHandler(async (req, res) => {
 });
 
 exports.getTrainingByCandidate = asyncHandler(async (req, res) => {
-    sendData(res, await trainingService.getByCandidate(req.params.candidateId));
+    sendData(res, await trainingService.getByCandidate(req.params.candidateId, req.company));
 });
 
 exports.createTraining = asyncHandler(async (req, res) => {

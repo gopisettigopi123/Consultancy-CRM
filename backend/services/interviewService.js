@@ -1,7 +1,8 @@
 const InterviewEvent = require('../models/InterviewEvent');
+const Candidate = require('../models/Candidate');
 const AppError = require('../utils/AppError');
 const { pick, requireFields } = require('../utils/pick');
-const { normalizeCompany } = require('../utils/companyScope');
+const { normalizeCompany, withCompany } = require('../utils/companyScope');
 const { recordActivity } = require('./activityService');
 
 const FIELDS = [
@@ -36,6 +37,10 @@ const list = async (query, company) => {
 const create = async (body, company, userId) => {
     const payload = prepare(body, company);
     requireFields(payload, ['candidateName', 'clientName', 'interviewDate']);
+    if (payload.candidate && company && company !== 'ALL') {
+        const candidate = await Candidate.findOne(withCompany({ _id: payload.candidate }, company)).select('_id').lean();
+        if (!candidate) throw new AppError('Candidate does not belong to the active company', 400);
+    }
     const data = await InterviewEvent.create(payload);
     await recordActivity(userId, 'SCHEDULED_INTERVIEW', `Scheduled ${data.round} interview for ${data.candidateName} (${data.clientName})`);
     return data;
@@ -43,13 +48,13 @@ const create = async (body, company, userId) => {
 
 const update = async (id, body, company) => {
     const payload = prepare(body, company);
-    const data = await InterviewEvent.findByIdAndUpdate(id, payload, { new: true, runValidators: true });
+    const data = await InterviewEvent.findOneAndUpdate(withCompany({ _id: id }, company), payload, { new: true, runValidators: true });
     if (!data) throw new AppError('Interview not found', 404);
     return data;
 };
 
-const remove = async (id) => {
-    const data = await InterviewEvent.findByIdAndDelete(id);
+const remove = async (id, company) => {
+    const data = await InterviewEvent.findOneAndDelete(withCompany({ _id: id }, company));
     if (!data) throw new AppError('Interview not found', 404);
 };
 

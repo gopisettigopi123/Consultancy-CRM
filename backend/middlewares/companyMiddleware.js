@@ -1,4 +1,5 @@
 const { normalizeCompany } = require('../utils/companyScope');
+const AppError = require('../utils/AppError');
 
 const companyMiddleware = (req, res, next) => {
     const raw = req.query.company || req.headers['x-company'];

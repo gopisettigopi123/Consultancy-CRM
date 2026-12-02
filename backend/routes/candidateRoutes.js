@@ -21,7 +21,10 @@ const adminOnly = allowAccess({});
 
 router.get('/export', protect, viewCandidates, exportCandidates);
 router.route('/')
-    .get(protect, viewCandidates, validateQuery({ allowed: ['search', 'technology', 'location', 'page', 'limit'] }), getCandidates)
+    .get(protect, viewCandidates, validateQuery({
+        allowed: ['search', 'technology', 'location', 'status', 'page', 'limit'],
+        maxLimit: 500,
+    }), getCandidates)
     .post(protect, manageCandidates, resumeUpload, validateBody({
         allowed: ['fullName', 'email', 'phoneNumber', 'technology', 'experience', 'linkedinProfile', 'location', 'drivingLicense', 'whatsappNumber', 'company'],
         required: ['fullName', 'email', 'phoneNumber', 'technology', 'experience'],

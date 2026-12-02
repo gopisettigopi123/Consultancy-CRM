@@ -8,7 +8,7 @@ exports.getAllVendors = asyncHandler(async (req, res) => {
 });
 
 exports.getVendor = asyncHandler(async (req, res) => {
-    sendData(res, await vendorService.getById(req.params.id));
+    sendData(res, await vendorService.getById(req.params.id, req.company));
 });
 
 exports.createVendor = asyncHandler(async (req, res) => {
@@ -20,6 +20,6 @@ exports.updateVendor = asyncHandler(async (req, res) => {
 });
 
 exports.deleteVendor = asyncHandler(async (req, res) => {
-    await vendorService.remove(req.params.id);
+    await vendorService.remove(req.params.id, req.company);
     sendData(res, {});
 });

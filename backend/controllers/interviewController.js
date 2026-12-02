@@ -16,6 +16,6 @@ exports.updateInterview = asyncHandler(async (req, res) => {
 });
 
 exports.deleteInterview = asyncHandler(async (req, res) => {
-    await interviewService.remove(req.params.id);
+    await interviewService.remove(req.params.id, req.company);
     sendData(res, {});
 });

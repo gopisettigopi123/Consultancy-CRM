@@ -11,6 +11,6 @@ exports.createAttendance = asyncHandler(async (req, res) => {
 });
 
 exports.deleteAttendance = asyncHandler(async (req, res) => {
-    await attendanceService.remove(req.params.id);
+    await attendanceService.remove(req.params.id, req.company);
     sendData(res, {});
 });

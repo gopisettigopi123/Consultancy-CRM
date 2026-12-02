@@ -12,7 +12,7 @@ exports.getCandidates = asyncHandler(async (req, res) => {
 });
 
 exports.getCandidate = asyncHandler(async (req, res) => {
-    sendData(res, await candidateService.getById(req.params.id));
+    sendData(res, await candidateService.getById(req.params.id, req.company));
 });
 
 exports.createCandidate = asyncHandler(async (req, res) => {
@@ -26,7 +26,7 @@ exports.updateCandidate = asyncHandler(async (req, res) => {
 });
 
 exports.deleteCandidate = asyncHandler(async (req, res) => {
-    await candidateService.remove(req.params.id, req.user?._id);
+    await candidateService.remove(req.params.id, req.user?._id, req.company);
     sendData(res, {});
 });
 

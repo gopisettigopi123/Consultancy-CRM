@@ -7,14 +7,19 @@ const { recordActivity } = require('./activityService');
 
 const generateToken = (id) => jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '30d' });
 
-const publicUser = (user, token) => ({
-    _id: user._id,
-    name: user.name,
-    email: user.email,
-    phone: user.phone,
-    role: user.role,
-    ...(token ? { token } : {}),
-});
+const publicUser = (user, token) => {
+    const roleName = user.role?.name || user.role;
+    const isAdminRole = roleName === 'Admin' || roleName === 'Admin Team';
+    return {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        allowedCompanies: isAdminRole ? ['BNS', 'CQ', 'TB', 'ALICE'] : user.allowedCompanies,
+        ...(token ? { token } : {}),
+    };
+};
 
 const populateRole = {
     path: 'role',

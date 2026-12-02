@@ -24,6 +24,10 @@ const userSchema = new mongoose.Schema({
         ref: 'Role',
         required: true,
     },
+    allowedCompanies: [{
+        type: String,
+        enum: ['BNS', 'CQ', 'TB', 'ALICE'],
+    }],
     resetPasswordOTP: String,
     resetPasswordExpires: Date,
 }, {

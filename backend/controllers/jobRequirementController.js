@@ -16,6 +16,6 @@ exports.updateRequirement = asyncHandler(async (req, res) => {
 });
 
 exports.deleteRequirement = asyncHandler(async (req, res) => {
-    await jobRequirementService.remove(req.params.id);
+    await jobRequirementService.remove(req.params.id, req.company);
     sendData(res, {});
 });

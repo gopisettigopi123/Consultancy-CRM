@@ -164,6 +164,11 @@ const initDB = async () => {
              }
         }
 
+        await usersCollection.updateMany(
+            { role: { $in: [adminRole._id, adminTeamRole._id] } },
+            { $set: { allowedCompanies: ['BNS', 'CQ', 'TB', 'ALICE'] } }
+        );
+
         console.log('✅ Initialization and Migration Complete!');
         process.exit(0);
     } catch (error) {

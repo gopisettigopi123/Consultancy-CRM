@@ -42,8 +42,8 @@ const list = async (query, company) => {
     return { total, page, pages: Math.ceil(total / limit) || 0, data };
 };
 
-const getById = async (id) => {
-    const candidate = await Candidate.findById(id);
+const getById = async (id, company) => {
+    const candidate = await Candidate.findOne(withCompany({ _id: id }, company));
     if (!candidate) throw new AppError('Candidate not found', 404);
     return candidate;
 };
@@ -59,14 +59,14 @@ const create = async (body, company, file, userId) => {
 const update = async (id, body, company, file, userId) => {
     const payload = buildPayload(body, company, file);
     if (!file) delete payload.resumeUrl;
-    const candidate = await Candidate.findByIdAndUpdate(id, payload, { new: true, runValidators: true });
+    const candidate = await Candidate.findOneAndUpdate(withCompany({ _id: id }, company), payload, { new: true, runValidators: true });
     if (!candidate) throw new AppError('Candidate not found', 404);
     await recordActivity(userId, 'UPDATED_CANDIDATE', `Updated candidate: ${candidate.fullName}`);
     return candidate;
 };
 
-const remove = async (id, userId) => {
-    const candidate = await Candidate.findByIdAndDelete(id);
+const remove = async (id, userId, company) => {
+    const candidate = await Candidate.findOneAndDelete(withCompany({ _id: id }, company));
     if (!candidate) throw new AppError('Candidate not found', 404);
     await recordActivity(userId, 'DELETED_CANDIDATE', `Deleted candidate: ${candidate.fullName}`);
 };

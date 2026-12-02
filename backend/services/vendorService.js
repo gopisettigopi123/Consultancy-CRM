@@ -18,8 +18,8 @@ const list = async (query, company) => {
     return { count: data.length, data };
 };
 
-const getById = async (id) => {
-    const data = await Vendor.findById(id);
+const getById = async (id, company) => {
+    const data = await Vendor.findOne(withCompany({ _id: id }, company));
     if (!data) throw new AppError('Vendor not found', 404);
     return data;
 };
@@ -32,13 +32,13 @@ const create = async (body, company) => {
 
 const update = async (id, body, company) => {
     const payload = assignCompany(pick(body, FIELDS), company);
-    const data = await Vendor.findByIdAndUpdate(id, payload, { new: true, runValidators: true });
+    const data = await Vendor.findOneAndUpdate(withCompany({ _id: id }, company), payload, { new: true, runValidators: true });
     if (!data) throw new AppError('Vendor not found', 404);
     return data;
 };
 
-const remove = async (id) => {
-    const data = await Vendor.findByIdAndDelete(id);
+const remove = async (id, company) => {
+    const data = await Vendor.findOneAndDelete(withCompany({ _id: id }, company));
     if (!data) throw new AppError('Vendor not found', 404);
 };
 

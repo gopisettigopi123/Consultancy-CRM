@@ -8,7 +8,7 @@ exports.getAllMarketing = asyncHandler(async (req, res) => {
 });
 
 exports.getMarketingByCandidate = asyncHandler(async (req, res) => {
-    sendData(res, await marketingService.getByCandidate(req.params.candidateId));
+    sendData(res, await marketingService.getByCandidate(req.params.candidateId, req.company));
 });
 
 exports.createMarketing = asyncHandler(async (req, res) => {

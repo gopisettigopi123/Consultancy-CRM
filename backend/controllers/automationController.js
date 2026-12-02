@@ -1,12 +1,13 @@
 const AutomationRule = require('../models/AutomationRule');
 const AutomationExecution = require('../models/AutomationExecution');
+const { withCompany } = require('../utils/companyScope');
 
 // @desc    List automation rules
 // @route   GET /api/automations
 // @access  Private (manage_automations)
 exports.getAutomations = async (req, res) => {
     try {
-        const rules = await AutomationRule.find()
+        const rules = await AutomationRule.find(withCompany({}, req.company))
             .populate('createdBy', 'name email')
             .sort({ createdAt: -1 })
             .lean();
@@ -21,7 +22,7 @@ exports.getAutomations = async (req, res) => {
 // @access  Private (manage_automations)
 exports.getAutomationExecutions = async (req, res) => {
     try {
-        const logs = await AutomationExecution.find()
+        const logs = await AutomationExecution.find(withCompany({}, req.company))
             .populate('rule', 'name trigger action')
             .sort({ createdAt: -1 })
             .limit(50)

@@ -15,6 +15,6 @@ exports.updateEmployee = asyncHandler(async (req, res) => {
 });
 
 exports.deleteEmployee = asyncHandler(async (req, res) => {
-    await employeeService.remove(req.params.id);
+    await employeeService.remove(req.params.id, req.company);
     sendData(res, {});
 });

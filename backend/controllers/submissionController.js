@@ -12,7 +12,7 @@ exports.getAllSubmissions = asyncHandler(async (req, res) => {
 });
 
 exports.checkDuplicateSubmission = asyncHandler(async (req, res) => {
-    const result = await submissionService.checkDuplicate(req.query);
+    const result = await submissionService.checkDuplicate(req.query, req.company);
     sendSuccess(res, result);
 });
 
@@ -25,5 +25,5 @@ exports.updateSubmission = asyncHandler(async (req, res) => {
 });
 
 exports.getSubmissionsByCandidate = asyncHandler(async (req, res) => {
-    sendData(res, await submissionService.getByCandidate(req.params.candidateId));
+    sendData(res, await submissionService.getByCandidate(req.params.candidateId, req.company));
 });

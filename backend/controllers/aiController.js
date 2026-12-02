@@ -6,6 +6,7 @@ const AIUsage = require('../models/AIUsage');
 const ActivityLog = require('../models/ActivityLog');
 const JobRequirement = require('../models/JobRequirement');
 const Candidate = require('../models/Candidate');
+const { withCompany } = require('../utils/companyScope');
 
 const getTodayKey = () => new Date().toISOString().slice(0, 10);
 
@@ -23,10 +24,14 @@ const safeLogActivity = async (userId, action, details) => {
 exports.getAIStatus = async (req, res) => {
     try {
         const todayKey = getTodayKey();
+        const usageQuery = { user: req.user._id, dateKey: todayKey, cached: false, success: true };
+        if (req.company && req.company !== 'ALL') usageQuery.company = req.company;
         const [usedToday, costAgg] = await Promise.all([
-            AIUsage.countDocuments({ user: req.user._id, dateKey: todayKey, cached: false, success: true }),
+            AIUsage.countDocuments(usageQuery),
             AIUsage.aggregate([
-                { $match: { user: req.user._id } },
+                { $match: req.company && req.company !== 'ALL'
+                    ? { user: req.user._id, company: req.company }
+                    : { user: req.user._id } },
                 { $group: { _id: null, totalCost: { $sum: '$estimatedCostUsd' }, totalTokens: { $sum: '$totalTokens' }, totalCalls: { $sum: 1 } } },
             ]),
         ]);
@@ -58,7 +63,7 @@ exports.getAIStatus = async (req, res) => {
 // @access  Private (use_ai_hub)
 exports.getCandidatesForAI = async (req, res) => {
     try {
-        const candidates = await crmReadService.listCandidatesForAI(100);
+        const candidates = await crmReadService.listCandidatesForAI(100, req.company);
         res.json({ success: true, data: candidates });
     } catch (error) {
         res.status(500).json({ success: false, error: error.message });
@@ -72,8 +77,9 @@ exports.getAIHistory = async (req, res) => {
     try {
         const { feature } = req.query;
         const roleName = req.user.role?.name || req.user.role;
-        const query = roleName === 'Admin' ? {} : { user: req.user._id };
-        if (feature) query.feature = feature;
+        const baseQuery = roleName === 'Admin' ? {} : { user: req.user._id };
+        if (feature) baseQuery.feature = feature;
+        const query = withCompany(baseQuery, req.company);
 
         const history = await AIAnalysisHistory.find(query)
             .populate('user', 'name email')
@@ -141,7 +147,7 @@ exports.runResumeAnalyzer = async (req, res) => {
         let candidateName = '';
 
         if (candidateId) {
-            const { candidate, resumeText: extractedText } = await crmReadService.getCandidateWithResumeText(candidateId);
+            const { candidate, resumeText: extractedText } = await crmReadService.getCandidateWithResumeText(candidateId, company);
             if (!candidate) {
                 return res.status(404).json({ success: false, error: 'Selected candidate not found.' });
             }
@@ -206,7 +212,7 @@ exports.runSmartCandidateSearch = async (req, res) => {
             cached = Boolean(parsed.cached);
         }
 
-        const candidates = await crmReadService.executeStructuredCandidateSearch(parsedFilters);
+        const candidates = await crmReadService.executeStructuredCandidateSearch(parsedFilters, company);
         await safeLogActivity(req.user._id, 'AI_SMART_SEARCH', `Searched candidates: "${String(query || technology || 'filters').slice(0, 60)}"`);
 
         res.json({
@@ -239,7 +245,7 @@ exports.matchJDCandidates = async (req, res) => {
         let requirement = null;
 
         if (requirementId) {
-            requirement = await JobRequirement.findById(requirementId).lean();
+            requirement = await JobRequirement.findOne(withCompany({ _id: requirementId }, req.company)).lean();
             if (!requirement) {
                 return res.status(404).json({ success: false, error: 'Job requirement not found.' });
             }
@@ -252,7 +258,7 @@ exports.matchJDCandidates = async (req, res) => {
         }
 
         const searchText = `${targetTitle} ${jdText} ${targetSkills.join(' ')}`.toLowerCase();
-        const candidates = await Candidate.find()
+        const candidates = await Candidate.find(withCompany({}, req.company))
             .select('fullName email technology experience location phoneNumber resumeUrl')
             .lean();
 

@@ -15,6 +15,6 @@ exports.updatePayment = asyncHandler(async (req, res) => {
 });
 
 exports.deletePayment = asyncHandler(async (req, res) => {
-    await paymentService.remove(req.params.id);
+    await paymentService.remove(req.params.id, req.company);
     sendData(res, {});
 });

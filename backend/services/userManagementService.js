@@ -52,13 +52,22 @@ const createUser = async (body) => {
     const userExists = await User.findOne({ email: payload.email });
     if (userExists) throw new AppError('User already exists', 400);
     const user = await User.create(payload);
-    return User.findById(user._id).populate(rolePopulate);
+    const created = await User.findById(user._id).populate(rolePopulate);
+    if (['Admin', 'Admin Team'].includes(created.role?.name)) {
+        created.allowedCompanies = ['BNS', 'CQ', 'TB', 'ALICE'];
+        await created.save();
+    }
+    return created;
 };
 
 const updateUserRole = async (id, role) => {
     if (!role) throw new AppError('Missing required fields: role', 400);
     const user = await User.findByIdAndUpdate(id, { role }, { new: true, runValidators: true }).populate(rolePopulate);
     if (!user) throw new AppError('User not found', 404);
+    if (['Admin', 'Admin Team'].includes(user.role?.name)) {
+        user.allowedCompanies = ['BNS', 'CQ', 'TB', 'ALICE'];
+        await user.save();
+    }
     return user;
 };
 
