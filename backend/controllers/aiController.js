@@ -61,10 +61,16 @@ exports.getAIStatus = async (req, res) => {
             success: true,
             data: {
                 hubEnabled: aiConfig.features.hub,
-                provider: aiConfig.provider,
+                provider: aiConfig.primary.provider,
                 providerStatus,
-                geminiConfigured: providerStatus.state !== 'not_configured',
-                model: aiConfig.gemini.model,
+                providerConfigured: providerStatus.state !== 'not_configured',
+                geminiConfigured: aiConfig.primary.provider === 'gemini'
+                    && providerStatus.state !== 'not_configured',
+                model: aiConfig.primary.model,
+                costEstimateAvailable: aiService.isCostEstimateAvailable(
+                    providerStatus.provider || aiConfig.primary.provider,
+                    providerStatus.model || aiConfig.primary.model,
+                ),
                 features: aiConfig.features,
                 quota: {
                     usedToday,

@@ -1,3 +1,5 @@
+const geminiProvider = require('./aiProviders/geminiProvider');
+
 class AIRequestError extends Error {
     constructor(message, statusCode, code, options = {}) {
         super(message);
@@ -81,6 +83,9 @@ const isTransientNetworkError = (error) => {
 
 const classifyProviderError = (error) => {
     if (error instanceof AIRequestError) return error;
+    if (error?.code === 'AI_NOT_CONFIGURED') {
+        return createAIRequestError('AI_NOT_CONFIGURED');
+    }
 
     const status = getErrorStatus(error);
     const message = getErrorMessage(error);
@@ -168,6 +173,9 @@ const waitForRetry = (milliseconds, signal) => new Promise((resolve, reject) => 
 });
 
 const runAIRequest = async ({
+    requestProvider,
+    primaryProvider = 'gemini',
+    fallbackProvider = primaryProvider,
     client,
     params,
     primaryModel,
@@ -191,7 +199,7 @@ const runAIRequest = async ({
 
     const timeoutError = () => createAIRequestError('AI_REQUEST_TIMEOUT', { statusCode: 504 });
 
-    const requestModel = async (model, retryLimit) => {
+    const requestModel = async (provider, model, retryLimit) => {
         for (let retryIndex = 0; ; retryIndex += 1) {
             const remainingMs = deadline - Date.now();
             if (remainingMs <= 0 || controller.signal.aborted) throw timeoutError();
@@ -207,22 +215,22 @@ const runAIRequest = async ({
             };
 
             try {
-                const response = await client.models.generateContent({
-                    ...params,
+                const requestOptions = {
+                    provider,
                     model,
-                    config: {
-                        ...params.config,
-                        abortSignal: controller.signal,
-                        httpOptions: {
-                            ...params.config?.httpOptions,
-                            timeout: remainingMs,
-                            retryOptions: { attempts: 1, httpStatusCodes: [] },
-                            fetch: captureResponseHeaders,
-                        },
-                    },
-                });
-                onProviderStatus({ state: 'available', model });
-                return { response, modelUsed: model };
+                    params,
+                    signal: controller.signal,
+                    timeoutMs: remainingMs,
+                    fetchImpl: captureResponseHeaders,
+                };
+                const response = requestProvider
+                    ? await requestProvider(requestOptions)
+                    : await geminiProvider.generateContent({
+                        ...requestOptions,
+                        client,
+                    });
+                onProviderStatus({ state: 'available', provider, model });
+                return { response, providerUsed: provider, modelUsed: model };
             } catch (requestError) {
                 if (timedOut || controller.signal.aborted) throw timeoutError();
 
@@ -244,26 +252,26 @@ const runAIRequest = async ({
 
     try {
         try {
-            return await requestModel(primaryModel, maxRetries);
+            return await requestModel(primaryProvider, primaryModel, maxRetries);
         } catch (primaryError) {
             const classified = classifyProviderError(primaryError);
             if (
                 fallbackEnabled
                 && fallbackModel
-                && fallbackModel !== primaryModel
+                && (fallbackProvider !== primaryProvider || fallbackModel !== primaryModel)
                 && classified.fallbackEligible
                 && Date.now() < deadline
             ) {
                 try {
-                    return await requestModel(fallbackModel, 0);
+                    return await requestModel(fallbackProvider, fallbackModel, 0);
                 } catch (fallbackError) {
                     const finalError = classifyProviderError(fallbackError);
-                    onProviderStatus({ state: finalError.providerState, model: fallbackModel });
+                    onProviderStatus({ state: finalError.providerState, provider: fallbackProvider, model: fallbackModel });
                     throw finalError;
                 }
             }
 
-            onProviderStatus({ state: classified.providerState, model: primaryModel });
+            onProviderStatus({ state: classified.providerState, provider: primaryProvider, model: primaryModel });
             throw classified;
         }
     } finally {

@@ -4,6 +4,8 @@ const aiConfig = require('../config/aiConfig');
 const AIAnalysisHistory = require('../models/AIAnalysisHistory');
 const AIUsage = require('../models/AIUsage');
 const resumeStudioService = require('./resumeStudioService');
+const geminiProvider = require('./aiProviders/geminiProvider');
+const groqProvider = require('./aiProviders/groqProvider');
 const {
     AIRequestError,
     classifyProviderError,
@@ -17,13 +19,21 @@ let genAIClientKey = null;
 let lastProviderStatus = null;
 const resumeStudioResultCache = new Map();
 const PROVIDER_STATUS_TTL_MS = 5 * 60 * 1000;
+const GROQ_MODEL_COST_PER_MILLION = {
+    'openai/gpt-oss-120b': { prompt: 0.33, response: 0.71 },
+    'openai/gpt-oss-20b': { prompt: 0.17, response: 0.36 },
+};
 
-const getClient = () => {
-    if (aiConfig.provider !== 'gemini') {
-        throw createAIRequestError('AI_PROVIDER_UNSUPPORTED');
-    }
+const isSupportedProvider = (provider) => ['gemini', 'groq'].includes(provider);
 
-    const key = process.env.GEMINI_API_KEY || aiConfig.gemini.apiKey;
+const getProviderKey = (provider) => {
+    if (provider === 'gemini') return process.env.GEMINI_API_KEY || aiConfig.gemini.apiKey;
+    if (provider === 'groq') return process.env.GROQ_API_KEY || aiConfig.groq.apiKey;
+    return '';
+};
+
+const getGeminiClient = () => {
+    const key = getProviderKey('gemini');
     if (!key) return null;
     if (!genAIClient || genAIClientKey !== key) {
         genAIClient = new GoogleGenAI({
@@ -35,25 +45,42 @@ const getClient = () => {
     return genAIClient;
 };
 
+const generateWithProvider = ({ provider, ...requestOptions }) => {
+    if (provider === 'gemini') {
+        const client = getGeminiClient();
+        if (!client) throw createAIRequestError('AI_NOT_CONFIGURED');
+        return geminiProvider.generateContent({ ...requestOptions, client });
+    }
+
+    if (provider === 'groq') {
+        return groqProvider.generateContent({
+            ...requestOptions,
+            apiKey: getProviderKey('groq'),
+        });
+    }
+
+    throw createAIRequestError('AI_PROVIDER_UNSUPPORTED');
+};
+
 const getProviderStatus = () => {
-    const configured = aiConfig.provider === 'gemini'
-        && Boolean(process.env.GEMINI_API_KEY || aiConfig.gemini.apiKey);
-    if (!configured) {
-        return { state: 'not_configured', model: aiConfig.gemini.model, checkedAt: null };
+    const primary = aiConfig.primary;
+    if (!isSupportedProvider(primary.provider) || !getProviderKey(primary.provider)) {
+        return { state: 'not_configured', provider: primary.provider, model: primary.model, checkedAt: null };
     }
 
     if (lastProviderStatus && Date.now() - lastProviderStatus.checkedAt <= PROVIDER_STATUS_TTL_MS) {
         return {
             state: lastProviderStatus.state,
+            provider: lastProviderStatus.provider,
             model: lastProviderStatus.model,
             checkedAt: new Date(lastProviderStatus.checkedAt).toISOString(),
         };
     }
-    return { state: 'configured', model: aiConfig.gemini.model, checkedAt: null };
+    return { state: 'configured', provider: primary.provider, model: primary.model, checkedAt: null };
 };
 
-const updateProviderStatus = ({ state, model }) => {
-    lastProviderStatus = { state, model, checkedAt: Date.now() };
+const updateProviderStatus = ({ state, provider, model }) => {
+    lastProviderStatus = { state, provider, model, checkedAt: Date.now() };
 };
 
 const getTodayKey = () => new Date().toISOString().slice(0, 10);
@@ -73,9 +100,15 @@ const computeHash = (feature, payload, company) => {
         .digest('hex');
 };
 
-const estimateCostUsd = (promptTokens = 0, responseTokens = 0) => {
-    // Conservative Gemini Flash estimate per 1M tokens
-    return Number((((promptTokens * 0.15) + (responseTokens * 0.60)) / 1_000_000).toFixed(6));
+const isCostEstimateAvailable = (provider, model) => provider === 'gemini'
+    || (provider === 'groq' && Boolean(GROQ_MODEL_COST_PER_MILLION[model]));
+
+const estimateCostUsd = (provider, model, promptTokens = 0, responseTokens = 0) => {
+    const rates = provider === 'gemini'
+        ? { prompt: 0.15, response: 0.60 }
+        : GROQ_MODEL_COST_PER_MILLION[model];
+    if (!rates) return null;
+    return Number(((promptTokens * rates.prompt + responseTokens * rates.response) / 1_000_000).toFixed(6));
 };
 
 const SYSTEM_GUARDRAIL = [
@@ -119,7 +152,7 @@ const runStructuredAnalysis = async ({
             user: userId,
             company,
             feature,
-            modelUsed: cachedRecord.modelUsed || aiConfig.gemini.model,
+            modelUsed: cachedRecord.modelUsed || aiConfig.primary.model,
             cached: true,
             success: true,
             dateKey: getTodayKey(),
@@ -132,19 +165,23 @@ const runStructuredAnalysis = async ({
         };
     }
 
-    // 2. Ensure Gemini API key is configured
-    const client = getClient();
-    if (!client) throw createAIRequestError('AI_NOT_CONFIGURED');
+    // 2. Ensure the selected provider is configured
+    if (!isSupportedProvider(aiConfig.primary.provider)) {
+        throw createAIRequestError('AI_PROVIDER_UNSUPPORTED');
+    }
+    if (!getProviderKey(aiConfig.primary.provider)) throw createAIRequestError('AI_NOT_CONFIGURED');
 
-    const modelName = aiConfig.gemini.model;
+    const modelName = aiConfig.primary.model;
     const startedAt = Date.now();
 
     let response;
+    let providerUsed = aiConfig.primary.provider;
     let modelUsed = modelName;
     let parsed;
     try {
         const generated = await runAIRequest({
-            client,
+            requestProvider: generateWithProvider,
+            primaryProvider: aiConfig.primary.provider,
             params: {
                 contents: prompt,
                 config: {
@@ -155,13 +192,17 @@ const runStructuredAnalysis = async ({
                 },
             },
             primaryModel: modelName,
-            fallbackModel: aiConfig.gemini.fallbackModel,
-            fallbackEnabled: aiConfig.gemini.fallbackEnabled,
+            fallbackProvider: aiConfig.fallback.provider,
+            fallbackModel: aiConfig.fallback.model,
+            fallbackEnabled: aiConfig.fallback.enabled
+                && isSupportedProvider(aiConfig.fallback.provider)
+                && Boolean(getProviderKey(aiConfig.fallback.provider)),
             maxRetries: aiConfig.limits.maxRetries,
             timeoutMs: aiConfig.limits.timeoutMs,
             onProviderStatus: updateProviderStatus,
         });
         response = generated.response;
+        providerUsed = generated.providerUsed;
         modelUsed = generated.modelUsed;
         parsed = parseStructuredResponse(response, responseJsonSchema, transformResult);
     } catch (error) {
@@ -197,7 +238,7 @@ const runStructuredAnalysis = async ({
         promptTokens,
         responseTokens,
         totalTokens,
-        estimatedCostUsd: estimateCostUsd(promptTokens, responseTokens),
+        estimatedCostUsd: estimateCostUsd(providerUsed, modelUsed, promptTokens, responseTokens),
         latencyMs,
         cached: false,
         success: true,
@@ -537,9 +578,10 @@ const fallbackParseSearchQuery = (queryText) => {
 
 exports.parseSmartSearchQuery = async (queryText, { userId, company }) => {
     const cleanQuery = sanitizeText(queryText);
-    const client = getClient();
-
-    if (!client) {
+    if (!isSupportedProvider(aiConfig.primary.provider)) {
+        throw createAIRequestError('AI_PROVIDER_UNSUPPORTED');
+    }
+    if (!getProviderKey(aiConfig.primary.provider)) {
         return {
             result: fallbackParseSearchQuery(cleanQuery),
             cached: false,
@@ -587,3 +629,4 @@ Only extract technologies, skills, numeric minExperience/maxExperience, US/city/
 };
 
 exports.getProviderStatus = getProviderStatus;
+exports.isCostEstimateAvailable = isCostEstimateAvailable;

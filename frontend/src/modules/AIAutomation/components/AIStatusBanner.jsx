@@ -39,14 +39,21 @@ const AIStatusBanner = ({ refreshTrigger }) => {
       : providerStatus === 'configured'
         ? MdInfoOutline
         : MdWarning;
+  const providerLabels = { gemini: 'Gemini', groq: 'Groq' };
+  const configuredProvider = providerLabels[status.provider] || status.provider || 'AI provider';
+  const actualProvider = providerLabels[status.providerStatus?.provider]
+    || status.providerStatus?.provider
+    || configuredProvider;
+  const availability = `${statusLabels[providerStatus] || 'Configured'}${status.providerStatus?.checkedAt && actualProvider !== configuredProvider ? ` via ${actualProvider}` : ''}`;
 
   return (
     <div className="crm-card mb-3 py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
       <div className="d-flex align-items-center gap-2" style={{ fontSize: '0.82rem' }}>
         <MdAutoAwesome className="text-primary" size={18} />
         <span className="fw-semibold">AI &amp; Automation Hub</span>
+        <span className="text-muted-crm">{configuredProvider} ({status.model})</span>
         <span className={`badge ${statusStyles[providerStatus] || statusStyles.configured} d-inline-flex align-items-center gap-1`} title={status.providerStatus?.checkedAt ? `Last AI request: ${new Date(status.providerStatus.checkedAt).toLocaleString()}` : 'Availability is checked only after an AI request.'}>
-            <StatusIcon size={13} /> {statusLabels[providerStatus] || 'Configured'} ({status.providerStatus?.model || status.model})
+            <StatusIcon size={13} /> {availability} ({status.providerStatus?.model || status.model})
           </span>
       </div>
 
@@ -58,7 +65,9 @@ const AIStatusBanner = ({ refreshTrigger }) => {
           Tokens: <strong>{(status.quota?.totalTokens ?? 0).toLocaleString()}</strong>
         </span>
         <span>
-          Est. Cost: <strong>${Number(status.quota?.totalCostUsd ?? 0).toFixed(4)}</strong>
+          {status.costEstimateAvailable
+            ? <>Est. Cost: <strong>${Number(status.quota?.totalCostUsd ?? 0).toFixed(4)}</strong></>
+            : 'Provider cost estimate unavailable for this model'}
         </span>
       </div>
     </div>

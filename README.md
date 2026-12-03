@@ -95,8 +95,10 @@ JWT_SECRET=your_super_secret_jwt_key
 EMAIL_USER=your_gmail_address@gmail.com
 EMAIL_PASS=your_gmail_app_password
 GEMINI_API_KEY=your_gemini_api_key
+GROQ_API_KEY=your_groq_api_key
 AI_PROVIDER=gemini
 AI_PRIMARY_MODEL=gemini-3.8-flash
+AI_FALLBACK_PROVIDER=gemini
 AI_FALLBACK_MODEL=gemini-3.6-flash
 AI_FALLBACK_ENABLED=false
 AI_MAX_RETRIES=2
@@ -111,14 +113,18 @@ AI_REQUEST_TIMEOUT_MS=25000
 | `EMAIL_USER` | Gmail address for sending password reset OTPs | Required for OTP |
 | `EMAIL_PASS` | Gmail App Password for Nodemailer | Required for OTP |
 | `GEMINI_API_KEY` | Backend-only key for the configured Gemini provider | Required for live AI requests |
-| `AI_PROVIDER` | AI provider; currently only `gemini` is supported | `gemini` |
-| `AI_PRIMARY_MODEL` | Primary Gemini model; `GEMINI_MODEL` remains supported as a legacy alias | `gemini-3.8-flash` |
-| `AI_FALLBACK_MODEL` | Alternate Gemini model used only when fallback is enabled | `gemini-3.6-flash` |
-| `AI_FALLBACK_ENABLED` | Enables one fallback-model request after eligible primary failures | `false` |
+| `GROQ_API_KEY` | Backend-only key for Groq; required only when Groq is selected | Not set |
+| `AI_PROVIDER` | Primary AI provider (`gemini` or `groq`) | `gemini` |
+| `AI_PRIMARY_MODEL` | Primary model for the selected provider; `GEMINI_MODEL` and `GROQ_MODEL` are provider-specific aliases | Provider default |
+| `GEMINI_MODEL` | Legacy Gemini primary-model setting | `gemini-3.8-flash` |
+| `GROQ_MODEL` | Groq primary-model setting when `AI_PRIMARY_MODEL` is unset | `openai/gpt-oss-120b` |
+| `AI_FALLBACK_PROVIDER` | Provider used for fallback (`gemini` or `groq`) | `gemini` |
+| `AI_FALLBACK_MODEL` | Fallback model; `GEMINI_FALLBACK_MODEL` and `GROQ_FALLBACK_MODEL` are provider-specific aliases | Depends on fallback provider |
+| `AI_FALLBACK_ENABLED` | Enables one alternate-provider/model request after eligible primary failures | `false` |
 | `AI_MAX_RETRIES` | Maximum transient retries for the primary request (0–5) | `2` |
 | `AI_REQUEST_TIMEOUT_MS` | Total deadline across primary retries and fallback | `25000` |
 
-The Gemini fallback is disabled by default. Configure it only after confirming your provider access and organizational data-handling approval. The AI status endpoint does not send a health-check prompt; availability reflects a recent real AI request.
+Gemini remains the default provider. To select Groq, add `GROQ_API_KEY` as a backend secret, set `AI_PROVIDER=groq`, and set `AI_PRIMARY_MODEL=openai/gpt-oss-120b` (or `openai/gpt-oss-20b`). `AI_PRIMARY_MODEL` takes precedence over provider-specific model aliases. Groq fallback and cross-provider fallback remain disabled unless explicitly enabled. Confirm account access, any applicable provider charges, and organizational data-handling approval before routing CRM text to Groq. The AI status endpoint does not send a health-check prompt; availability reflects a recent real AI request. CRM daily usage is an application limit, not the provider's quota. Cost figures are estimates (not invoices); Groq estimates are supported for the two GPT-OSS models above using [Groq's published model pricing](https://console.groq.com/docs/models), and other Groq models are shown without a cost estimate.
 
 ### Frontend (`frontend/.env`) *(Optional)*
 
