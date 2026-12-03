@@ -231,7 +231,7 @@ Seeded by `backend/scripts/initUserManagement.js`:
 - **Resume privacy**: For compatibility, resume files continue to be served from `/uploads`. This is a public static route, not private file access. Do not store resumes that require access control there until an authenticated download flow and private storage backend are approved and implemented.
 
 -----------------------------AI automation-------------
-I have implemented the **AI & Automation Hub** as an independent, additive module — starting with the **first 4 requested features only** (**AI Technology Finder**, **AI JD Extractor**, **AI Resume Analyzer**, and **Smart Candidate Search**) — while leaving your existing Dashboard, theme, CSS, layout, authentication, and business workflows untouched.
+The **AI & Automation Hub** includes **AI Technology Finder**, **AI JD Extractor**, **Smart Candidate Search**, **AI JD-to-Candidate Match**, and the **AI Resume Tailoring Studio** (including the legacy Resume Analyzer capability). Existing Dashboard, theme, CSS, layout, authentication, and business workflows remain separate.
 
 ---
 
@@ -239,7 +239,7 @@ I have implemented the **AI & Automation Hub** as an independent, additive modul
 
 1. **Zero Redesign / Zero Disruption**: Existing `Dashboard.jsx`, `index.css`, `Layout.jsx`, `authMiddleware.js`, and all existing module controllers/models remain unchanged.
 2. **Independent AI Service & Guardrails**:     &#x20;
-   - Uses the official `@google/genai` SDK (`GoogleGenAI` + `Type` structured JSON schemas) via `backend/services/aiService.js`.
+   - Uses a shared provider service with the official `@google/genai` SDK and an optional Groq Chat Completions adapter; structured output is validated before use.
    - **Prompt Injection Defense**: Untrusted JDs, resumes, and search queries are wrapped in `<untrusted_*>` tags with strict system instructions prohibiting instruction overrides, skill/experience fabrication, and protected-attribute bias.
    - **No Arbitrary DB Execution**: AI never writes MongoDB queries. `Smart Candidate Search` translates natural language into validated filter fields (`technologies`, `skills`, `minExperience`, `maxExperience`, `location`, `availabilityStage`), and `backend/services/crmReadService.js` executes parameterized Mongoose queries (with a deterministic rule-based fallback if `GEMINI_API_KEY` is not yet configured).
    - **Cost, Quota, Rate Limiting & Caching**:     &#x20;
@@ -260,14 +260,14 @@ I have implemented the **AI & Automation Hub** as an independent, additive modul
 - `backend/models/AutomationRule.js` & `backend/models/AutomationExecution.js` — Independent collections for `/api/automations/` foundation.
 - `backend/middlewares/aiGuardMiddleware.js` — `requirePermission`, `requireFeatureFlag`, and `aiRateAndQuotaGuard`.
 - `backend/services/crmReadService.js` — Read-only candidate/pipeline queries + path-traversal-safe PDF/TXT resume text extraction from `backend/uploads/`.
-- `backend/services/aiService.js` — Structured Gemini analysis for Tech Finder, JD Extractor, Resume Analyzer, and Smart Search.
+- `backend/services/aiService.js` — Shared provider-backed structured analysis, including Resume Tailoring Studio.
 - `backend/controllers/aiController.js` & `backend/routes/aiRoutes.js` — `/api/ai/*` endpoints.
 - `backend/controllers/automationController.js` & `backend/routes/automationRoutes.js` — `/api/automations/*` foundation endpoints.
 
 ### **Frontend (`frontend/src/modules/AIAutomation/`)**
 
 - `api.js` — API wrappers for `/api/ai/*`.
-- `components/AIStatusBanner.jsx` — Displays Gemini readiness, active model, daily quota, tokens, and estimated cost.
+- `components/AIStatusBanner.jsx` — Displays the configured provider/model, recent request status, CRM usage, tokens, and estimated cost where available.
 - `pages/TechFinderPage.jsx` — AI Technology Finder UI.
 - `pages/JDExtractorPage.jsx` — AI JD Extractor UI with JSON copy.
 - `pages/ResumeAnalyzerPage.jsx` — AI Resume Analyzer UI (select CRM candidate or paste resume + JD).
@@ -295,9 +295,19 @@ I have implemented the **AI & Automation Hub** as an independent, additive modul
 | `POST` | `/api/ai/tech-finder`         | **AI Technology Finder**                                  | `use_ai_hub` + `AI_TECH_FINDER_ENABLED`     |
 | `POST` | `/api/ai/jd-extractor`        | **AI JD Extractor**                                       | `use_ai_hub` + `AI_JD_EXTRACTOR_ENABLED`    |
 | `POST` | `/api/ai/resume-analyzer`     | **AI Resume Analyzer** (DB resume PDF/TXT or pasted text) | `use_ai_hub` + `AI_RESUME_ANALYZER_ENABLED` |
+| `GET`  | `/api/ai/resume-studio/templates` | Active company prompt templates for AI Resume Tailoring Studio | `use_ai_hub` / `manage_automations` |
+| `GET`  | `/api/ai/resume-studio/templates/manage` | All company templates, including inactive templates | `manage_automations` |
+| `POST` | `/api/ai/resume-studio/templates` | Create a company-scoped prompt template | `manage_automations` |
+| `PATCH` | `/api/ai/resume-studio/templates/:templateId` | Edit or activate/deactivate a template | `manage_automations` |
+| `POST` | `/api/ai/resume-studio/suggestions` | Generate transient, evidence-checked suggestions for recruiter review | `use_ai_hub` + resume feature flag |
+| `POST` | `/api/ai/resume-studio/recalculate` | Recalculate match using recruiter-confirmed temporary suggestions | `use_ai_hub` + resume feature flag |
 | `POST` | `/api/ai/smart-search`        | **Smart Candidate Search**                                | `use_ai_hub` + `AI_SMART_SEARCH_ENABLED`    |
 | `GET`  | `/api/automations`            | Automation rules list (foundation)                        | `manage_automations`                        |
 | `GET`  | `/api/automations/executions` | Automation execution history (foundation)                 | `manage_automations`                        |
+
+### Resume Tailoring Studio — Phase 2
+
+AI suggestions remain review-only: recruiters can edit, accept, reject, copy, and confirm individual suggestions. The CRM validates source excerpts, requires explicit recruiter confirmation before match recalculation, and does not write suggestions to candidate records or replace uploaded resumes. Admins (or roles with `manage_automations`) manage company-scoped templates covering summary/responsibility counts, writing style and tense preferences, selected sections, and custom instructions. Generated suggestions and approved draft text are temporary; Word generation and resume version storage remain out of scope for this phase.
 
 ---
 
@@ -330,7 +340,7 @@ I have implemented the **AI & Automation Hub** as an independent, additive modul
 
   AI_CACHE_TTL_MINUTES=60
 - **Step-by-step setup**:     &#x20;
-  1. Add `GEMINI_API_KEY` to `backend/.env`.
+  1. Set `AI_PROVIDER` and the matching backend-only provider key (`GEMINI_API_KEY` or `GROQ_API_KEY`) in the deployment environment. Gemini remains the default; cross-provider fallback remains disabled unless explicitly enabled.
   2. Register the new permissions idempotently (from `backend/`):  &#x20;
 
      powershell

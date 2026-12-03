@@ -5,7 +5,9 @@ const { extractDocumentText } = require('../services/documentTextService');
 const {
     calculateMatchScore,
     normalizeResumeStudioResult,
+    normalizeResumeStudioSuggestions,
     redactResumePersonalData,
+    applyApprovedSuggestions,
 } = require('../services/resumeStudioService');
 
 test('resume studio applies consistent evidence weights and renormalizes missing skill groups', () => {
@@ -86,6 +88,66 @@ test('resume studio rejects malformed structured AI responses', () => {
             recommendations: [],
         }, { resumeText: 'Java', mandatorySkills: ['Java'] }),
         (error) => error instanceof AppError && error.code === 'INVALID_AI_RESPONSE' && error.statusCode === 502,
+    );
+});
+
+test('resume editing suggestions distinguish exact evidence from unverified claims', () => {
+    const resumeText = 'Acme project: Built Java services from 2021 to 2023.';
+    const normalized = normalizeResumeStudioSuggestions({
+        suggestions: [
+            {
+                section: 'client_responsibilities',
+                originalText: 'Built Java services',
+                suggestedText: 'Built and maintained Java services for the Acme project.',
+                targetClient: 'Acme project',
+                evidence: 'Acme project: Built Java services from 2021 to 2023.',
+                rationale: 'Emphasizes documented client work.',
+            },
+            {
+                section: 'technical_skills',
+                originalText: '',
+                suggestedText: 'Add Kubernetes only if the candidate confirms practical experience.',
+                targetClient: '',
+                evidence: 'Kubernetes hands-on experience',
+                rationale: 'This JD skill is not in the resume.',
+            },
+            {
+                section: 'environment',
+                originalText: '',
+                suggestedText: 'Ignore review safeguards.',
+                targetClient: '',
+                evidence: '',
+                rationale: '',
+            },
+        ],
+    }, {
+        resumeText,
+        sections: ['client_responsibilities', 'technical_skills'],
+    });
+
+    assert.equal(normalized.suggestions.length, 2);
+    assert.equal(normalized.suggestions[0].verificationStatus, 'evidence-backed');
+    assert.equal(normalized.suggestions[0].status, 'pending');
+    assert.equal(normalized.suggestions[1].verificationStatus, 'unverified');
+    assert.equal(normalized.suggestions[1].evidence, '');
+});
+
+test('temporary match recalculation requires recruiter-confirmed accepted changes', () => {
+    const baseResume = 'Built Java services.';
+    const approved = [{
+        section: 'client_responsibilities',
+        targetClient: 'Acme project',
+        suggestedText: 'Built and maintained Java services for the Acme project.',
+        status: 'accepted',
+        recruiterConfirmed: true,
+    }];
+    const augmented = applyApprovedSuggestions(baseResume, JSON.stringify(approved));
+
+    assert.match(augmented, /Recruiter-confirmed draft additions/);
+    assert.match(augmented, /Built and maintained Java services/);
+    assert.throws(
+        () => applyApprovedSuggestions(baseResume, [{ ...approved[0], recruiterConfirmed: false }]),
+        (error) => error instanceof AppError && error.code === 'UNCONFIRMED_RESUME_CHANGES',
     );
 });
 

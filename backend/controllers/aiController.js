@@ -8,6 +8,7 @@ const JobRequirement = require('../models/JobRequirement');
 const Candidate = require('../models/Candidate');
 const { withCompany } = require('../utils/companyScope');
 const resumeStudioService = require('../services/resumeStudioService');
+const resumePromptTemplateService = require('../services/resumePromptTemplateService');
 const { classifyProviderError } = require('../services/aiRequestPolicy');
 
 const getTodayKey = () => new Date().toISOString().slice(0, 10);
@@ -232,6 +233,92 @@ exports.runResumeStudioAnalysis = async (req, res) => {
         });
 
         await safeLogActivity(req.user._id, 'AI_RESUME_STUDIO_ANALYSIS', 'Completed analysis-only resume match review');
+        res.json({ success: true, data });
+    } catch (error) {
+        return respondAIError(res, error);
+    }
+};
+
+exports.runResumeStudioSuggestions = async (req, res) => {
+    try {
+        const company = req.company || 'BNS';
+        const input = await resumeStudioService.resolveResumeStudioInput(req, company);
+        const template = await resumePromptTemplateService.getTemplateForGeneration(req.body.templateId, company);
+        const data = await aiService.generateResumeStudioSuggestions(input, {
+            userId: req.user._id,
+            company,
+            template,
+        });
+        data.template = { id: template._id || null, name: template.name };
+
+        await safeLogActivity(req.user._id, 'AI_RESUME_STUDIO_SUGGESTIONS', 'Generated review-only resume suggestions');
+        res.json({ success: true, data });
+    } catch (error) {
+        return respondAIError(res, error);
+    }
+};
+
+exports.recalculateResumeStudioMatch = async (req, res) => {
+    try {
+        const company = req.company || 'BNS';
+        const input = await resumeStudioService.resolveResumeStudioInput(req, company);
+        input.resumeText = resumeStudioService.applyApprovedSuggestions(
+            input.resumeText,
+            req.body.approvedSuggestions,
+        );
+        const data = await aiService.analyzeResumeForStudio(input, {
+            userId: req.user._id,
+            company,
+        });
+
+        await safeLogActivity(req.user._id, 'AI_RESUME_STUDIO_RECALCULATED', 'Recalculated resume match using recruiter-confirmed temporary suggestions');
+        res.json({ success: true, data });
+    } catch (error) {
+        return respondAIError(res, error);
+    }
+};
+
+exports.getResumeStudioTemplates = async (req, res) => {
+    try {
+        const data = await resumePromptTemplateService.listActiveTemplates(req.company || 'BNS');
+        res.json({ success: true, data });
+    } catch (error) {
+        return respondAIError(res, error);
+    }
+};
+
+exports.getManagedResumeStudioTemplates = async (req, res) => {
+    try {
+        const data = await resumePromptTemplateService.listManagedTemplates(req.company || 'BNS');
+        res.json({ success: true, data });
+    } catch (error) {
+        return respondAIError(res, error);
+    }
+};
+
+exports.createResumeStudioTemplate = async (req, res) => {
+    try {
+        const data = await resumePromptTemplateService.createTemplate({
+            payload: req.body,
+            company: req.company || 'BNS',
+            userId: req.user._id,
+        });
+        await safeLogActivity(req.user._id, 'AI_RESUME_STUDIO_TEMPLATE_CREATED', 'Created a company prompt template');
+        res.status(201).json({ success: true, data });
+    } catch (error) {
+        return respondAIError(res, error);
+    }
+};
+
+exports.updateResumeStudioTemplate = async (req, res) => {
+    try {
+        const data = await resumePromptTemplateService.updateTemplate({
+            templateId: req.params.templateId,
+            payload: req.body,
+            company: req.company || 'BNS',
+            userId: req.user._id,
+        });
+        await safeLogActivity(req.user._id, 'AI_RESUME_STUDIO_TEMPLATE_UPDATED', 'Updated a company prompt template');
         res.json({ success: true, data });
     } catch (error) {
         return respondAIError(res, error);

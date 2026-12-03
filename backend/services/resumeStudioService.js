@@ -7,6 +7,7 @@ const crmReadService = require('./crmReadService');
 const storageService = require('./storageService');
 const documentTextService = require('./documentTextService');
 const { withCompany } = require('../utils/companyScope');
+const { DEFAULT_RESUME_PROMPT_TEMPLATE, RESUME_STUDIO_SECTIONS } = require('../constants/resumeStudio');
 
 const normalizeText = (value) => String(value || '').toLowerCase().replace(/\s+/g, ' ').trim();
 const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -260,9 +261,144 @@ const normalizeResumeStudioResult = (raw, { resumeText, mandatorySkills = [], pr
     };
 };
 
+const normalizeResumeStudioSuggestions = (raw, {
+    resumeText,
+    sections = RESUME_STUDIO_SECTIONS,
+    template = {},
+}) => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !Array.isArray(raw.suggestions)) {
+        throw new AppError('AI returned an invalid resume suggestions response.', 502, {}, 'INVALID_AI_RESPONSE');
+    }
+    if (raw.suggestions.length > 40) {
+        throw new AppError('AI returned too many resume suggestions.', 502, {}, 'INVALID_AI_RESPONSE');
+    }
+
+    const activeSections = template.sections || sections;
+    const summaryLimit = Number.isInteger(template.professionalSummaryPoints)
+        ? template.professionalSummaryPoints
+        : DEFAULT_RESUME_PROMPT_TEMPLATE.professionalSummaryPoints;
+    const responsibilitiesLimit = Number.isInteger(template.responsibilitiesPerClient)
+        ? template.responsibilitiesPerClient
+        : DEFAULT_RESUME_PROMPT_TEMPLATE.responsibilitiesPerClient;
+    let summaryCount = 0;
+    const responsibilityCounts = new Map();
+    const suggestions = raw.suggestions
+            .map((entry, index) => {
+                if (!entry || typeof entry !== 'object' || Array.isArray(entry)
+                    || typeof entry.section !== 'string'
+                    || typeof entry.originalText !== 'string'
+                    || typeof entry.suggestedText !== 'string'
+                    || typeof entry.targetClient !== 'string'
+                    || typeof entry.evidence !== 'string'
+                    || typeof entry.rationale !== 'string'
+                    || !RESUME_STUDIO_SECTIONS.includes(entry.section)) {
+                    throw new AppError('AI returned an invalid resume suggestion item.', 502, {}, 'INVALID_AI_RESPONSE');
+                }
+
+                const suggestedText = entry.suggestedText.trim();
+                if (!suggestedText || suggestedText.length > 2000
+                    || entry.originalText.length > 1000
+                    || entry.targetClient.length > 160
+                    || entry.evidence.length > 1000
+                    || entry.rationale.length > 1000) {
+                    throw new AppError('AI returned an invalid suggested text length.', 502, {}, 'INVALID_AI_RESPONSE');
+                }
+                if (!activeSections.includes(entry.section)) return null;
+
+                const originalText = isSupportedByResume(entry.originalText, resumeText)
+                    ? entry.originalText.trim()
+                    : '';
+                const evidence = isSupportedByResume(entry.evidence, resumeText)
+                    ? entry.evidence.trim()
+                    : '';
+                const targetClient = isSupportedByResume(entry.targetClient, resumeText)
+                    ? entry.targetClient.trim()
+                    : '';
+                const needsClient = entry.section === 'client_responsibilities'
+                    || entry.section === 'project_descriptions'
+                    || entry.section === 'environment';
+                const evidenceBacked = Boolean(evidence) && (!needsClient || Boolean(targetClient));
+                if (entry.section === 'professional_summary') {
+                    if (summaryCount >= summaryLimit) return null;
+                    summaryCount += 1;
+                }
+                if (entry.section === 'client_responsibilities') {
+                    const clientKey = normalizeText(targetClient) || 'unassigned';
+                    const count = responsibilityCounts.get(clientKey) || 0;
+                    if (count >= responsibilitiesLimit) return null;
+                    responsibilityCounts.set(clientKey, count + 1);
+                }
+                const minimumWords = Number.isInteger(template.minimumWordsPerResponsibility)
+                    ? template.minimumWordsPerResponsibility
+                    : DEFAULT_RESUME_PROMPT_TEMPLATE.minimumWordsPerResponsibility;
+
+                return {
+                    id: `suggestion-${index + 1}`,
+                    section: entry.section,
+                    originalText,
+                    suggestedText,
+                    targetClient,
+                    evidence,
+                    rationale: entry.rationale.trim().slice(0, 1000),
+                    verificationStatus: evidenceBacked ? 'evidence-backed' : 'unverified',
+                    wordCountWarning: entry.section === 'client_responsibilities'
+                        && suggestedText.split(/\s+/).filter(Boolean).length < minimumWords,
+                    recruiterConfirmed: false,
+                    status: 'pending',
+                };
+            })
+            .filter(Boolean);
+
+    return {
+        suggestions,
+    };
+};
+
+const applyApprovedSuggestions = (resumeText, approvedSuggestions) => {
+    let suggestions = approvedSuggestions;
+    if (typeof suggestions === 'string') {
+        try {
+            suggestions = JSON.parse(suggestions);
+        } catch {
+            throw new AppError('Approved suggestions must be valid JSON.', 400, {}, 'INVALID_APPROVED_SUGGESTIONS');
+        }
+    }
+    if (!Array.isArray(suggestions) || suggestions.length === 0 || suggestions.length > 40) {
+        throw new AppError('Select between 1 and 40 approved suggestions to recalculate the match.', 400, {}, 'INVALID_APPROVED_SUGGESTIONS');
+    }
+
+    const additions = suggestions.map((entry) => {
+        if (!entry || typeof entry !== 'object' || entry.status !== 'accepted'
+            || entry.recruiterConfirmed !== true
+            || typeof entry.section !== 'string' || !RESUME_STUDIO_SECTIONS.includes(entry.section)
+            || typeof entry.suggestedText !== 'string'
+            || !entry.suggestedText.trim() || entry.suggestedText.length > 2000
+            || (entry.targetClient !== undefined && (typeof entry.targetClient !== 'string' || entry.targetClient.length > 160))) {
+            throw new AppError('Each change must be accepted and explicitly confirmed by a recruiter.', 400, {}, 'UNCONFIRMED_RESUME_CHANGES');
+        }
+        return [
+            `[${entry.section}${entry.targetClient?.trim() ? ` — ${entry.targetClient.trim()}` : ''}]`,
+            entry.suggestedText.trim(),
+        ].join('\n');
+    });
+
+    const augmentedResume = `${resumeText}\n\n[Recruiter-confirmed draft additions for temporary match recalculation]\n${additions.join('\n\n')}`;
+    if (augmentedResume.length > aiConfig.limits.maxInputChars) {
+        throw new AppError(
+            `Resume and approved suggestions must be no more than ${aiConfig.limits.maxInputChars} characters.`,
+            413,
+            { maxCharacters: aiConfig.limits.maxInputChars },
+            'AI_INPUT_TOO_LARGE',
+        );
+    }
+    return augmentedResume;
+};
+
 module.exports = {
     resolveResumeStudioInput,
     calculateMatchScore,
     normalizeResumeStudioResult,
+    normalizeResumeStudioSuggestions,
+    applyApprovedSuggestions,
     redactResumePersonalData,
 };

@@ -41,7 +41,7 @@ const DetailList = ({ title, items, icon, emptyMessage }) => (
   </section>
 );
 
-const ResumeStudioResult = ({ output }) => {
+const ResumeStudioResult = ({ output, previousMatchScore, isRecalculated = false }) => {
   const result = output?.result;
   const scoreColor = (result?.matchScore ?? 0) >= 75
     ? 'success'
@@ -66,6 +66,11 @@ const ResumeStudioResult = ({ output }) => {
         <div>
           <div className="text-muted-crm small">ESTIMATED SKILL MATCH</div>
           <div className={`display-6 fw-bold text-${scoreColor}`}>{result.matchScore}%</div>
+          {isRecalculated && typeof previousMatchScore === 'number' && (
+            <small className="text-muted-crm">
+              Original: {previousMatchScore}% · recalculated with recruiter-confirmed draft suggestions
+            </small>
+          )}
         </div>
         <div className="d-flex flex-column align-items-end gap-2">
           {output.cached && <span className="badge bg-secondary">Cached analysis</span>}

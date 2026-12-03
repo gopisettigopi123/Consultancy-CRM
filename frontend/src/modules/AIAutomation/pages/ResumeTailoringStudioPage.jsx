@@ -2,7 +2,12 @@ import { useCompany } from '../../../context/CompanyContext';
 import AIStatusBanner from '../components/AIStatusBanner';
 import AIRequestError from '../components/AIRequestError';
 import ResumeStudioResult from '../components/ResumeStudioResult';
+import ResumeStudioSuggestions from '../components/ResumeStudioSuggestions';
+import ResumePromptTemplateManager from '../components/ResumePromptTemplateManager';
 import useResumeStudio from '../hooks/useResumeStudio';
+import { useAuth } from '../../../context/AuthContext';
+import { useNotifications } from '../../../context/NotificationContext';
+import { hasAccess } from '../../../utils/accessControl';
 import { MdAutoAwesome, MdFactCheck } from 'react-icons/md';
 
 const MAX_RESUME_FILE_SIZE = 8 * 1024 * 1024;
@@ -10,9 +15,12 @@ const MAX_TEXT_CHARACTERS = 25000;
 
 const ResumeTailoringStudioPage = () => {
   const { activeCompany } = useCompany();
+  const { user } = useAuth();
+  const { notify } = useNotifications();
   const {
     candidates,
     requirements,
+    templates,
     candidateId,
     setCandidateId,
     requirementId,
@@ -23,14 +31,31 @@ const ResumeTailoringStudioPage = () => {
     setJdText,
     resumeFile,
     setResumeFile,
+    templateId,
+    setTemplateId,
+    templatesLoading,
+    templateError,
+    refreshTemplates,
     loadingOptions,
     loading,
+    suggestionsLoading,
+    recalculating,
     error,
     setError,
+    suggestionError,
+    suggestionErrorAction,
     output,
+    baselineMatchScore,
+    isRecalculated,
+    suggestions,
+    suggestionsGenerated,
     refreshCount,
     handleAnalyze,
+    handleGenerateSuggestions,
+    handleRecalculateMatch,
+    updateSuggestion,
   } = useResumeStudio(activeCompany);
+  const canManageTemplates = hasAccess(user, { permission: 'manage_automations' });
 
   const selectedCandidate = candidates.find((candidate) => candidate._id === candidateId);
   const canAnalyze = jdText.trim().length >= 20
@@ -62,12 +87,22 @@ const ResumeTailoringStudioPage = () => {
             <MdFactCheck className="text-primary" /> AI Resume Tailoring Studio
           </h5>
           <p className="mb-0 text-muted-crm" style={{ fontSize: '0.8rem' }}>
-            Compare resume evidence with a job requirement and review an explainable skill-gap analysis.
+            Analyze resume evidence and review recruiter-approved suggestions without changing the original resume.
           </p>
         </div>
       </div>
 
       <AIStatusBanner refreshTrigger={refreshCount} />
+
+      {canManageTemplates && (
+        <details className="crm-card mb-3 p-3">
+          <summary className="fw-semibold">Manage prompt templates</summary>
+          <ResumePromptTemplateManager
+            activeCompany={activeCompany}
+            onTemplatesChanged={refreshTemplates}
+          />
+        </details>
+      )}
 
       <div className="alert alert-info py-2 px-3 small">
         <p className="mb-1">
@@ -76,7 +111,7 @@ const ResumeTailoringStudioPage = () => {
         <details>
           <summary className="fw-semibold">Privacy and data handling</summary>
           <p className="mt-2 mb-0">
-            Resume and job-description text is sent to the configured external AI provider for analysis. The CRM attempts to redact selected direct identifiers, but redaction is incomplete and does not guarantee anonymization. Uploaded files are processed temporarily by the server and are not saved as new resume versions or written to candidate records. The AI provider may process or retain submitted content under its own terms; confirm your organization permits this processing before submitting.
+            Resume and job-description text, plus any recruiter-confirmed draft suggestions used for match recalculation, are sent to the configured external AI provider. The CRM attempts to redact selected direct identifiers, but redaction is incomplete and does not guarantee anonymization. Uploaded files are processed temporarily by the server and are not saved as new resume versions or written to candidate records. The AI provider may process or retain submitted content under its own terms; confirm your organization permits this processing before submitting.
           </p>
         </details>
       </div>
@@ -165,21 +200,83 @@ const ResumeTailoringStudioPage = () => {
                 <small className="text-muted-crm">{jdText.length.toLocaleString()} / {MAX_TEXT_CHARACTERS.toLocaleString()} characters</small>
               </div>
 
+              <div className="mb-3">
+                <label htmlFor="studio-prompt-template" className="form-label fw-semibold small">Suggestion template (optional)</label>
+                <select
+                  id="studio-prompt-template"
+                  className="form-select"
+                  value={templateId}
+                  onChange={(event) => setTemplateId(event.target.value)}
+                  disabled={templatesLoading}
+                >
+                  <option value="">{templatesLoading ? 'Loading templates…' : 'Built-in default preferences'}</option>
+                  {templates.map((template) => (
+                    <option key={template._id} value={template._id}>{template.name}</option>
+                  ))}
+                </select>
+                {templateError && <small className="text-muted-crm">{templateError}</small>}
+              </div>
+
               <AIRequestError error={error} onRetry={() => handleAnalyze()} loading={loading} />
 
-              <button type="submit" className="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2" disabled={loading || !canAnalyze}>
+              <button type="submit" className="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2" disabled={loading || suggestionsLoading || recalculating || !canAnalyze}>
                 {loading ? (
                   <><span className="spinner-border spinner-border-sm" /> Analyzing evidence…</>
                 ) : (
                   <><MdAutoAwesome /> Analyze resume match</>
                 )}
               </button>
+              <button
+                type="button"
+                className="btn btn-outline-primary w-100 mt-2 d-flex align-items-center justify-content-center gap-2"
+                onClick={handleGenerateSuggestions}
+                disabled={loading || suggestionsLoading || recalculating || !canAnalyze || !output}
+              >
+                {suggestionsLoading ? (
+                  <><span className="spinner-border spinner-border-sm" /> Drafting suggestions…</>
+                ) : (
+                  <><MdAutoAwesome /> Generate reviewable suggestions</>
+                )}
+              </button>
+              {!output && <small className="text-muted-crm d-block mt-1">Run the analysis first to review verified client/project context before requesting suggestions.</small>}
+              <AIRequestError
+                error={suggestionError}
+                onRetry={suggestionErrorAction === 'recalculate' ? handleRecalculateMatch : handleGenerateSuggestions}
+                loading={suggestionsLoading || recalculating}
+              />
             </form>
           </div>
         </div>
 
         <div className="col-12 col-lg-7">
-          <ResumeStudioResult output={output} />
+          <ResumeStudioResult output={output} previousMatchScore={baselineMatchScore} isRecalculated={isRecalculated} />
+          {suggestions.length > 0 && (
+            <ResumeStudioSuggestions
+              suggestions={suggestions}
+              clientOptions={[
+                ...new Set([
+                  ...(output?.result?.clientExperience || []).map((item) => item.clientOrProject).filter(Boolean),
+                  ...suggestions.map((item) => item.targetClient).filter(Boolean),
+                ]),
+              ]}
+              onUpdate={updateSuggestion}
+              onCopy={async (text) => {
+                try {
+                  await navigator.clipboard.writeText(text);
+                  notify('Suggestion copied.');
+                } catch {
+                  notify('Could not access the clipboard. Select and copy the text manually.', 'error');
+                }
+              }}
+              onRecalculate={handleRecalculateMatch}
+              recalculating={recalculating}
+            />
+          )}
+          {suggestionsGenerated && suggestions.length === 0 && (
+            <div className="alert alert-info mt-3 mb-0" role="status">
+              No suggestions were returned for the selected sections. Try another template or review the source content.
+            </div>
+          )}
         </div>
       </div>
     </div>
