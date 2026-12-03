@@ -7,8 +7,8 @@ const RESUME_STUDIO_SECTIONS = [
 ];
 
 const DEFAULT_RESUME_PROMPT_TEMPLATE = {
-    name: 'Balanced recruiter review',
-    description: 'Evidence-led suggestions for the selected resume sections.',
+    name: 'Balanced tailored resume',
+    description: 'Evidence-led updates for selected resume sections.',
     professionalSummaryPoints: 4,
     responsibilitiesPerClient: 5,
     minimumWordsPerResponsibility: 18,

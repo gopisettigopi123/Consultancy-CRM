@@ -8,6 +8,7 @@ const JobRequirement = require('../models/JobRequirement');
 const Candidate = require('../models/Candidate');
 const { withCompany } = require('../utils/companyScope');
 const resumeStudioService = require('../services/resumeStudioService');
+const resumeDocumentService = require('../services/resumeDocumentService');
 const resumePromptTemplateService = require('../services/resumePromptTemplateService');
 const { classifyProviderError } = require('../services/aiRequestPolicy');
 
@@ -97,18 +98,6 @@ exports.getCandidatesForAI = async (req, res) => {
         res.json({ success: true, data: candidates });
     } catch (error) {
         res.status(500).json({ success: false, error: error.message });
-    }
-};
-
-// @desc    List job requirements available to the AI Resume Tailoring Studio
-// @route   GET /api/ai/resume-studio/requirements
-// @access  Private (use_ai_hub)
-exports.getRequirementsForResumeStudio = async (req, res) => {
-    try {
-        const requirements = await crmReadService.listRequirementsForAI(100, req.company);
-        res.json({ success: true, data: requirements });
-    } catch (error) {
-        res.status(error.statusCode || 500).json({ success: false, error: error.message });
     }
 };
 
@@ -221,58 +210,25 @@ exports.runResumeAnalyzer = async (req, res) => {
     }
 };
 
-// @desc    Analyze resume evidence against a job description without modifying CRM records
-// @route   POST /api/ai/resume-studio/analyze
-// @access  Private (use_ai_hub)
-exports.runResumeStudioAnalysis = async (req, res) => {
-    try {
-        const input = await resumeStudioService.resolveResumeStudioInput(req, req.company || 'BNS');
-        const data = await aiService.analyzeResumeForStudio(input, {
-            userId: req.user._id,
-            company: req.company || 'BNS',
-        });
-
-        await safeLogActivity(req.user._id, 'AI_RESUME_STUDIO_ANALYSIS', 'Completed analysis-only resume match review');
-        res.json({ success: true, data });
-    } catch (error) {
-        return respondAIError(res, error);
-    }
-};
-
-exports.runResumeStudioSuggestions = async (req, res) => {
+exports.createResumeStudioDocument = async (req, res) => {
     try {
         const company = req.company || 'BNS';
         const input = await resumeStudioService.resolveResumeStudioInput(req, company);
         const template = await resumePromptTemplateService.getTemplateForGeneration(req.body.templateId, company);
-        const data = await aiService.generateResumeStudioSuggestions(input, {
+        const generated = await aiService.generateResumeStudioSuggestions(input, {
             userId: req.user._id,
             company,
             template,
         });
-        data.template = { id: template._id || null, name: template.name };
-
-        await safeLogActivity(req.user._id, 'AI_RESUME_STUDIO_SUGGESTIONS', 'Generated review-only resume suggestions');
-        res.json({ success: true, data });
-    } catch (error) {
-        return respondAIError(res, error);
-    }
-};
-
-exports.recalculateResumeStudioMatch = async (req, res) => {
-    try {
-        const company = req.company || 'BNS';
-        const input = await resumeStudioService.resolveResumeStudioInput(req, company);
-        input.resumeText = resumeStudioService.applyApprovedSuggestions(
-            input.resumeText,
-            req.body.approvedSuggestions,
+        const resumeText = resumeStudioService.buildTailoredResumeText(
+            input.sourceResumeText,
+            generated.result.suggestions,
         );
-        const data = await aiService.analyzeResumeForStudio(input, {
-            userId: req.user._id,
-            company,
-        });
-
-        await safeLogActivity(req.user._id, 'AI_RESUME_STUDIO_RECALCULATED', 'Recalculated resume match using recruiter-confirmed temporary suggestions');
-        res.json({ success: true, data });
+        const document = await resumeDocumentService.createResumeDocx(resumeText);
+        await safeLogActivity(req.user._id, 'AI_RESUME_STUDIO_CREATED', 'Generated a JD-tailored Word resume');
+        res.set('Cache-Control', 'no-store');
+        res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        res.attachment('tailored-resume.docx').send(document);
     } catch (error) {
         return respondAIError(res, error);
     }
@@ -324,58 +280,6 @@ exports.updateResumeStudioTemplate = async (req, res) => {
         return respondAIError(res, error);
     }
 };
-
-// @desc    Feature 4: Smart Candidate Search
-// @route   POST /api/ai/smart-search
-// @access  Private (use_ai_hub)
-exports.runSmartCandidateSearch = async (req, res) => {
-    try {
-        const { query, technology, minExperience, location, availabilityStage } = req.body;
-        const company = req.company || 'BNS';
-        let parsedFilters = {
-            technologies: technology ? [technology] : [],
-            skills: [],
-            minExperience: minExperience !== undefined && minExperience !== '' ? Number(minExperience) : null,
-            maxExperience: null,
-            location: location || '',
-            availabilityStage: availabilityStage || '',
-            keywords: [],
-        };
-        let modelUsed = 'structured-filter';
-        let cached = false;
-
-        if (query && String(query).trim().length > 0) {
-            const parsed = await aiService.parseSmartSearchQuery(query, { userId: req.user._id, company });
-            parsedFilters = {
-                ...parsed.result,
-                // Allow explicit UI overrides if provided
-                ...(technology ? { technologies: [technology] } : {}),
-                ...(minExperience !== undefined && minExperience !== '' ? { minExperience: Number(minExperience) } : {}),
-                ...(location ? { location } : {}),
-                ...(availabilityStage ? { availabilityStage } : {}),
-            };
-            modelUsed = parsed.modelUsed;
-            cached = Boolean(parsed.cached);
-        }
-
-        const candidates = await crmReadService.executeStructuredCandidateSearch(parsedFilters, company);
-        await safeLogActivity(req.user._id, 'AI_SMART_SEARCH', `Searched candidates: "${String(query || technology || 'filters').slice(0, 60)}"`);
-
-        res.json({
-            success: true,
-            data: {
-                parsedFilters,
-                candidates,
-                total: candidates.length,
-                modelUsed,
-                cached,
-            },
-        });
-    } catch (error) {
-        return respondAIError(res, error);
-    }
-};
-
 
 // @desc    Feature 3 (Roadmap): AI JD-to-Candidate Matching
 // @route   POST /api/ai/match-jd-candidates

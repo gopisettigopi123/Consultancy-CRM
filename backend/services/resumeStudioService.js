@@ -9,7 +9,13 @@ const documentTextService = require('./documentTextService');
 const { withCompany } = require('../utils/companyScope');
 const { DEFAULT_RESUME_PROMPT_TEMPLATE, RESUME_STUDIO_SECTIONS } = require('../constants/resumeStudio');
 
-const normalizeText = (value) => String(value || '').toLowerCase().replace(/\s+/g, ' ').trim();
+const normalizeText = (value) => String(value || '')
+    .normalize('NFKC')
+    .replace(/\u00ad/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}+#]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const redactResumePersonalData = (resumeText, candidateName = '') => {
@@ -32,9 +38,31 @@ const isSupportedByResume = (quote, resumeText) => {
     return normalizedQuote.length > 0 && normalizeText(resumeText).includes(normalizedQuote);
 };
 
+const normalizeExperienceYears = (value) => {
+    const years = Number(value);
+    if (value === undefined || value === null || String(value).trim() === ''
+        || !Number.isFinite(years) || years < 0 || years > 60) {
+        throw new AppError('Enter the candidate-verified years of experience (0 to 60).', 400, {}, 'INVALID_EXPERIENCE_YEARS');
+    }
+    return years;
+};
+
+const normalizeManualPrompt = (value) => {
+    if (value !== undefined && typeof value !== 'string') {
+        throw new AppError('Manual prompt must be text.', 400, {}, 'INVALID_RESUME_PROMPT');
+    }
+    const prompt = String(value || '').trim();
+    if (prompt.length > 4000) {
+        throw new AppError('Manual prompt must be no more than 4,000 characters.', 400, {}, 'INVALID_RESUME_PROMPT');
+    }
+    return prompt;
+};
+
 const resolveResumeStudioInput = async ({ body, file }, company) => {
     const candidateId = body.candidateId || null;
     const requirementId = body.requirementId || null;
+    const yearsExperience = normalizeExperienceYears(body.yearsExperience);
+    const manualPrompt = normalizeManualPrompt(body.manualPrompt);
     const pastedResume = typeof body.resumeText === 'string' ? body.resumeText.trim() : '';
     const pastedJD = typeof body.jdText === 'string' ? body.jdText.trim() : '';
     let candidate = null;
@@ -104,6 +132,9 @@ const resolveResumeStudioInput = async ({ body, file }, company) => {
     return {
         candidateId,
         requirementId,
+        yearsExperience,
+        manualPrompt,
+        sourceResumeText: resumeText,
         resumeText: sanitizedResumeText,
         jdText,
         mandatorySkills: requirement?.mandatorySkills || [],
@@ -354,33 +385,73 @@ const normalizeResumeStudioSuggestions = (raw, {
     };
 };
 
-const applyApprovedSuggestions = (resumeText, approvedSuggestions) => {
-    let suggestions = approvedSuggestions;
-    if (typeof suggestions === 'string') {
-        try {
-            suggestions = JSON.parse(suggestions);
-        } catch {
-            throw new AppError('Approved suggestions must be valid JSON.', 400, {}, 'INVALID_APPROVED_SUGGESTIONS');
-        }
+const buildTailoredResumeText = (sourceResumeText, generatedSuggestions) => {
+    if (!Array.isArray(generatedSuggestions)) {
+        throw new AppError('Resume updates could not be generated.', 502, {}, 'INVALID_AI_RESPONSE');
     }
+
+    let resumeText = String(sourceResumeText || '');
+    const verifiedSuggestions = generatedSuggestions.filter((entry) => (
+        entry
+        && entry.verificationStatus === 'evidence-backed'
+        && typeof entry.section === 'string'
+        && RESUME_STUDIO_SECTIONS.includes(entry.section)
+        && typeof entry.suggestedText === 'string'
+        && entry.suggestedText.trim()
+        && typeof entry.evidence === 'string'
+        && isSupportedByResume(entry.evidence, sourceResumeText)
+    ));
+    if (!verifiedSuggestions.length) {
+        throw new AppError('The generated edits could not be matched to readable text in this resume. Try a text-readable PDF/DOCX or paste the resume text, then generate again.', 422, {}, 'NO_VERIFIED_RESUME_UPDATES');
+    }
+
+    const sectionLabels = {
+        professional_summary: 'PROFESSIONAL SUMMARY',
+        technical_skills: 'TECHNICAL SKILLS',
+        client_responsibilities: 'CLIENT RESPONSIBILITIES',
+        project_descriptions: 'PROJECT DESCRIPTIONS',
+        environment: 'ENVIRONMENT / TECHNOLOGIES',
+    };
+    const additions = new Map();
+    verifiedSuggestions.forEach((entry) => {
+        const excerpt = typeof entry.originalText === 'string' ? entry.originalText.trim() : '';
+        if (excerpt) {
+            const excerptPattern = new RegExp(
+                excerpt.split(/\s+/).map(escapeRegex).join('\\s+'),
+                'i',
+            );
+            if (excerptPattern.test(resumeText)) {
+                resumeText = resumeText.replace(excerptPattern, entry.suggestedText.trim());
+                return;
+            }
+        }
+
+        if (!additions.has(entry.section)) additions.set(entry.section, []);
+        additions.get(entry.section).push([
+            entry.targetClient ? `Project: ${entry.targetClient}` : '',
+            `- ${entry.suggestedText.trim()}`,
+        ].filter(Boolean).join('\n'));
+    });
+
+    const appendedSections = [...additions.entries()].map(([section, entries]) => (
+        `${sectionLabels[section]}\n${entries.join('\n')}`
+    ));
+    if (appendedSections.length) {
+        resumeText = `${resumeText.trim()}\n\n${appendedSections.join('\n\n')}`;
+    }
+
+    return `${resumeText.trim()}\n`;
+};
+
+const applyApprovedSuggestions = (resumeText, approvedSuggestions) => {
+    const suggestions = parseApprovedSuggestions(approvedSuggestions);
     if (!Array.isArray(suggestions) || suggestions.length === 0 || suggestions.length > 40) {
         throw new AppError('Select between 1 and 40 approved suggestions to recalculate the match.', 400, {}, 'INVALID_APPROVED_SUGGESTIONS');
     }
 
-    const additions = suggestions.map((entry) => {
-        if (!entry || typeof entry !== 'object' || entry.status !== 'accepted'
-            || entry.recruiterConfirmed !== true
-            || typeof entry.section !== 'string' || !RESUME_STUDIO_SECTIONS.includes(entry.section)
-            || typeof entry.suggestedText !== 'string'
-            || !entry.suggestedText.trim() || entry.suggestedText.length > 2000
-            || (entry.targetClient !== undefined && (typeof entry.targetClient !== 'string' || entry.targetClient.length > 160))) {
-            throw new AppError('Each change must be accepted and explicitly confirmed by a recruiter.', 400, {}, 'UNCONFIRMED_RESUME_CHANGES');
-        }
-        return [
-            `[${entry.section}${entry.targetClient?.trim() ? ` — ${entry.targetClient.trim()}` : ''}]`,
-            entry.suggestedText.trim(),
-        ].join('\n');
-    });
+    const additions = normalizeApprovedSuggestions(suggestions).map((entry) => (
+        `[${entry.section}${entry.targetClient ? ` — ${entry.targetClient}` : ''}]\n${entry.suggestedText}`
+    ));
 
     const augmentedResume = `${resumeText}\n\n[Recruiter-confirmed draft additions for temporary match recalculation]\n${additions.join('\n\n')}`;
     if (augmentedResume.length > aiConfig.limits.maxInputChars) {
@@ -394,11 +465,65 @@ const applyApprovedSuggestions = (resumeText, approvedSuggestions) => {
     return augmentedResume;
 };
 
+const parseApprovedSuggestions = (value) => {
+    if (typeof value !== 'string') return value;
+    try {
+        return JSON.parse(value);
+    } catch {
+        throw new AppError('Approved suggestions must be valid JSON.', 400, {}, 'INVALID_APPROVED_SUGGESTIONS');
+    }
+};
+
+const normalizeApprovedSuggestions = (value) => {
+    const suggestions = parseApprovedSuggestions(value);
+    if (!Array.isArray(suggestions) || suggestions.length === 0 || suggestions.length > 40) {
+        throw new AppError('Select between 1 and 40 approved suggestions.', 400, {}, 'INVALID_APPROVED_SUGGESTIONS');
+    }
+
+    return suggestions.map((entry) => {
+        if (!entry || typeof entry !== 'object' || entry.status !== 'accepted'
+            || entry.recruiterConfirmed !== true
+            || typeof entry.section !== 'string' || !RESUME_STUDIO_SECTIONS.includes(entry.section)
+            || typeof entry.suggestedText !== 'string'
+            || !entry.suggestedText.trim() || entry.suggestedText.length > 2000
+            || (entry.targetClient !== undefined && (typeof entry.targetClient !== 'string' || entry.targetClient.length > 160))) {
+            throw new AppError('Each change must be accepted and explicitly confirmed by a recruiter.', 400, {}, 'UNCONFIRMED_RESUME_CHANGES');
+        }
+        return {
+            section: entry.section,
+            targetClient: entry.targetClient?.trim() || '',
+            suggestedText: entry.suggestedText.trim(),
+        };
+    });
+};
+
+const buildResumeStudioExport = (sourceResumeText, approvedSuggestions) => {
+    const suggestions = normalizeApprovedSuggestions(approvedSuggestions);
+    const sectionLabels = {
+        professional_summary: 'Professional Summary',
+        technical_skills: 'Technical Skills',
+        client_responsibilities: 'Client Responsibilities',
+        project_descriptions: 'Project Descriptions',
+        environment: 'Environment / Technologies',
+    };
+    const additions = suggestions.map((entry) => [
+        sectionLabels[entry.section],
+        entry.targetClient ? `Project: ${entry.targetClient}` : '',
+        `- ${entry.suggestedText}`,
+    ].filter(Boolean).join('\n'));
+
+    return `${String(sourceResumeText || '').trim()}\n\nJOB-TARGETED UPDATES (RECRUITER-APPROVED)\n\n${additions.join('\n\n')}\n`;
+};
+
 module.exports = {
     resolveResumeStudioInput,
     calculateMatchScore,
     normalizeResumeStudioResult,
     normalizeResumeStudioSuggestions,
     applyApprovedSuggestions,
+    buildResumeStudioExport,
+    normalizeExperienceYears,
+    normalizeManualPrompt,
+    buildTailoredResumeText,
     redactResumePersonalData,
 };

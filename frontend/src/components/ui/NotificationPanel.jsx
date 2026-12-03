@@ -20,7 +20,6 @@ const resolveNotificationRoute = (action = '', details = '') => {
     if (text.includes('ai_tech')) return '/ai/tech-finder';
     if (text.includes('ai_jd')) return '/ai/jd-extractor';
     if (text.includes('ai_resume')) return '/ai/resume-studio';
-    if (text.includes('ai_smart')) return '/ai/smart-search';
     if (text.includes('user') || text.includes('role')) return '/users';
     return '/system-logs';
 };

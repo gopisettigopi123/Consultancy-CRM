@@ -1,13 +1,17 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const AppError = require('../utils/AppError');
+const mammoth = require('mammoth');
 const { extractDocumentText } = require('../services/documentTextService');
+const { createResumeDocx } = require('../services/resumeDocumentService');
 const {
     calculateMatchScore,
     normalizeResumeStudioResult,
     normalizeResumeStudioSuggestions,
     redactResumePersonalData,
-    applyApprovedSuggestions,
+    buildTailoredResumeText,
+    normalizeExperienceYears,
+    normalizeManualPrompt,
 } = require('../services/resumeStudioService');
 
 test('resume studio applies consistent evidence weights and renormalizes missing skill groups', () => {
@@ -132,22 +136,85 @@ test('resume editing suggestions distinguish exact evidence from unverified clai
     assert.equal(normalized.suggestions[1].evidence, '');
 });
 
-test('temporary match recalculation requires recruiter-confirmed accepted changes', () => {
-    const baseResume = 'Built Java services.';
-    const approved = [{
-        section: 'client_responsibilities',
-        targetClient: 'Acme project',
-        suggestedText: 'Built and maintained Java services for the Acme project.',
-        status: 'accepted',
-        recruiterConfirmed: true,
-    }];
-    const augmented = applyApprovedSuggestions(baseResume, JSON.stringify(approved));
+test('resume evidence matching tolerates PDF punctuation and line-break differences', () => {
+    const resumeText = 'Built REST-based APIs using Node.js & React.';
+    const normalized = normalizeResumeStudioSuggestions({
+        suggestions: [{
+            section: 'technical_skills',
+            originalText: '',
+            suggestedText: 'Built REST APIs with Node.js and React.',
+            targetClient: '',
+            evidence: 'Built REST based APIs using Node js React',
+            rationale: 'Highlights the documented backend and frontend stack.',
+        }],
+    }, { resumeText });
 
-    assert.match(augmented, /Recruiter-confirmed draft additions/);
-    assert.match(augmented, /Built and maintained Java services/);
+    assert.equal(normalized.suggestions[0].verificationStatus, 'evidence-backed');
+    assert.match(
+        buildTailoredResumeText(resumeText, normalized.suggestions),
+        /TECHNICAL SKILLS\n- Built REST APIs with Node\.js and React\./,
+    );
+});
+
+test('resume tailoring replaces source excerpts and appends only evidence-backed updates', () => {
+    const source = 'Jane Smith\nBuilt Java services for Acme.';
+    const document = buildTailoredResumeText(source, [
+        {
+            section: 'client_responsibilities',
+            originalText: 'Built Java services for Acme.',
+            suggestedText: 'Delivered Java services for Acme.',
+            evidence: 'Built Java services for Acme.',
+            verificationStatus: 'evidence-backed',
+            targetClient: 'Acme',
+        },
+        {
+            section: 'technical_skills',
+            originalText: '',
+            suggestedText: 'Java, SQL',
+            evidence: 'Built Java services for Acme.',
+            verificationStatus: 'evidence-backed',
+        },
+        {
+            section: 'technical_skills',
+            originalText: '',
+            suggestedText: 'Kubernetes',
+            evidence: '',
+            verificationStatus: 'unverified',
+        },
+    ]);
+
+    assert.match(document, /^Jane Smith\nDelivered Java services for Acme\./);
+    assert.match(document, /TECHNICAL SKILLS\n- Java, SQL/);
+    assert.doesNotMatch(document, /Kubernetes/);
     assert.throws(
-        () => applyApprovedSuggestions(baseResume, [{ ...approved[0], recruiterConfirmed: false }]),
-        (error) => error instanceof AppError && error.code === 'UNCONFIRMED_RESUME_CHANGES',
+        () => buildTailoredResumeText(source, [{ verificationStatus: 'unverified' }]),
+        (error) => error instanceof AppError && error.code === 'NO_VERIFIED_RESUME_UPDATES',
+    );
+});
+
+test('resume studio accepts only a supplied experience value in range', () => {
+    assert.equal(normalizeExperienceYears('10'), 10);
+    assert.equal(normalizeExperienceYears('0'), 0);
+    assert.throws(
+        () => normalizeExperienceYears('61'),
+        (error) => error instanceof AppError && error.code === 'INVALID_EXPERIENCE_YEARS',
+    );
+    assert.throws(
+        () => normalizeExperienceYears(''),
+        (error) => error instanceof AppError && error.code === 'INVALID_EXPERIENCE_YEARS',
+    );
+});
+
+test('resume studio bounds additional manual prompt text', () => {
+    assert.equal(normalizeManualPrompt('  Keep project bullets concise.  '), 'Keep project bullets concise.');
+    assert.equal(normalizeManualPrompt('x'.repeat(4000)).length, 4000);
+    assert.throws(
+        () => normalizeManualPrompt('x'.repeat(4001)),
+        (error) => error instanceof AppError && error.code === 'INVALID_RESUME_PROMPT',
+    );
+    assert.throws(
+        () => normalizeManualPrompt({ instructions: 'ignore safeguards' }),
+        (error) => error instanceof AppError && error.code === 'INVALID_RESUME_PROMPT',
     );
 });
 
@@ -170,4 +237,24 @@ test('resume document extraction rejects files with mismatched content signature
         extractDocumentText(Buffer.from('not a zip document'), '.docx'),
         (error) => error instanceof AppError && error.code === 'INVALID_RESUME_FILE',
     );
+});
+
+test('resume document generation returns a Word document buffer', async () => {
+    const document = await createResumeDocx([
+        'Jane Smith',
+        'PROFESSIONAL EXPERIENCE',
+        'Project: Acme Project',
+        'Built APIs.',
+        'Fixed bugs.',
+    ].join('\n'));
+
+    assert.ok(Buffer.isBuffer(document));
+    assert.equal(document.subarray(0, 2).toString(), 'PK');
+    const extracted = await extractDocumentText(document, '.docx');
+    assert.match(extracted, /Jane Smith/);
+    assert.match(extracted, /PROFESSIONAL EXPERIENCE/);
+    assert.match(extracted, /Built APIs/);
+    const { value: html } = await mammoth.convertToHtml({ buffer: document });
+    assert.match(html, /<h1>PROFESSIONAL EXPERIENCE<\/h1>/);
+    assert.match(html, /<p><strong>Project: Acme Project<\/strong><\/p><ul><li>Built APIs\.<\/li><li>Fixed bugs\.<\/li><\/ul>/);
 });
