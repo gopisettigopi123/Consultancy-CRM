@@ -12,6 +12,22 @@ const Layout = ({ children }) => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     return localStorage.getItem(collapseStorageKey) === 'true';
   });
+  const [sidebarHovered, setSidebarHovered] = useState(false);
+
+  const isHoverExpanded = sidebarCollapsed && sidebarHovered;
+  const handleSidebarMouseEnter = () => {
+    const canHover = window.matchMedia(
+      '(min-width: 1025px) and (hover: hover) and (pointer: fine)'
+    ).matches;
+
+    if (canHover && sidebarCollapsed) {
+      setSidebarHovered(true);
+    }
+  };
+
+  const handleSidebarMouseLeave = () => {
+    setSidebarHovered(false);
+  };
 
   useEffect(() => {
     setSidebarCollapsed(localStorage.getItem(collapseStorageKey) === 'true');
@@ -21,9 +37,16 @@ const Layout = ({ children }) => {
   const closeSidebar = () => setSidebarOpen(false);
 
   const toggleCollapse = useCallback(() => {
+    setSidebarHovered(false);
+
     setSidebarCollapsed((prev) => {
       const next = !prev;
-      localStorage.setItem(collapseStorageKey, String(next));
+
+      localStorage.setItem(
+        collapseStorageKey,
+        String(next)
+      );
+
       return next;
     });
   }, [collapseStorageKey]);
@@ -41,16 +64,24 @@ const Layout = ({ children }) => {
   }, [sidebarOpen]);
 
   return (
-    <div className={`app-layout ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+    <div
+      className={`app-layout
+    ${sidebarCollapsed ? 'sidebar-collapsed' : ''}
+    ${isHoverExpanded ? 'sidebar-hover-expanded' : ''}
+  `}
+    >
       {/* Overlay for mobile when sidebar is open */}
       {sidebarOpen && (
         <div className="sidebar-overlay" onClick={closeSidebar} />
       )}
       <Sidebar
         isOpen={sidebarOpen}
-        isCollapsed={sidebarCollapsed}
+        isCollapsed={sidebarCollapsed && !isHoverExpanded}
+        isPinnedCollapsed={sidebarCollapsed}
         onToggleCollapse={toggleCollapse}
         onClose={closeSidebar}
+        onMouseEnter={handleSidebarMouseEnter}
+        onMouseLeave={handleSidebarMouseLeave}
       />
       <div className="main-content">
         <Navbar onToggleSidebar={toggleSidebar} />

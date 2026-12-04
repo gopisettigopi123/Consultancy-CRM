@@ -5,7 +5,15 @@ import { MdLogout, MdExpandMore, MdChevronRight, MdMenuOpen, MdMenu } from 'reac
 import { navSections } from './sidebarConfig';
 import { hasAccess } from '../../utils/accessControl';
 
-const Sidebar = ({ isOpen, isCollapsed = false, onToggleCollapse, onClose }) => {
+const Sidebar = ({
+  isOpen,
+  isCollapsed = false,
+  isPinnedCollapsed = isCollapsed,
+  onToggleCollapse,
+  onClose,
+  onMouseEnter,
+  onMouseLeave
+}) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -106,54 +114,61 @@ const Sidebar = ({ isOpen, isCollapsed = false, onToggleCollapse, onClose }) => 
   if (!user) return null;
 
   return (
-    <aside className={`sidebar ${isOpen ? 'open' : ''} ${isCollapsed ? 'collapsed' : ''}`}>
+    <aside
+      className={`sidebar
+    ${isOpen ? 'open' : ''}
+    ${isCollapsed ? 'collapsed' : ''}
+  `}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+    >
       <div className="sidebar-brand">
-  <div className="sidebar-brand-row">
+        <div className="sidebar-brand-row">
 
-    <div className="sidebar-brand-identity">
-      <img
-        src="/dist/assets/logo.png"
-        alt="KNR INFO"
-        className="sidebar-logo"
-        onError={(e) => {
-          e.currentTarget.onerror = null;
-          e.currentTarget.src = '/logo.png';
-        }}
-      />
+          <div className="sidebar-brand-identity">
+            <img
+              src="/dist/assets/logo.png"
+              alt="KNR INFO"
+              className="sidebar-logo"
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = '/logo.png';
+              }}
+            />
 
-      {!isCollapsed && (
-        <span className="sidebar-subtitle">
-          Recruitment Management
-        </span>
-      )}
-    </div>
+            {!isCollapsed && (
+              <span className="sidebar-subtitle">
+                Recruitment Management
+              </span>
+            )}
+          </div>
 
-    {onToggleCollapse && (
-      <button
-        type="button"
-        className="sidebar-collapse-btn"
-        onClick={onToggleCollapse}
-        title={
-          isCollapsed
-            ? 'Expand Sidebar'
-            : 'Collapse Sidebar'
-        }
-        aria-label={
-          isCollapsed
-            ? 'Expand Sidebar'
-            : 'Collapse Sidebar'
-        }
-      >
-        {isCollapsed ? (
-          <MdMenu size={18} />
-        ) : (
-          <MdMenuOpen size={18} />
-        )}
-      </button>
-    )}
+          {onToggleCollapse && (
+            <button
+              type="button"
+              className="sidebar-collapse-btn"
+              onClick={onToggleCollapse}
+              title={
+                isPinnedCollapsed
+                  ? 'Expand Sidebar'
+                  : 'Collapse Sidebar'
+              }
+              aria-label={
+                isPinnedCollapsed
+                  ? 'Expand Sidebar'
+                  : 'Collapse Sidebar'
+              }
+            >
+              {isPinnedCollapsed ? (
+                <MdMenu size={18} />
+              ) : (
+                <MdMenuOpen size={18} />
+              )}
+            </button>
+          )}
 
-  </div>
-</div>
+        </div>
+      </div>
 
       <nav className="sidebar-nav" aria-label="Main Navigation">
         {visibleSections.map((sec) => (
