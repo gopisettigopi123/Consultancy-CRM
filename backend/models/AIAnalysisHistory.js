@@ -18,7 +18,6 @@ const aiAnalysisHistorySchema = new mongoose.Schema({
             'tech_finder',
             'jd_extractor',
             'resume_analyzer',
-            'smart_search',
             'resume_parser',
             'interview_prep',
             'email_assistant',

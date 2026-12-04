@@ -226,7 +226,7 @@ test('an uploaded resume and job description are passed to a mocked structured a
         const resumeStudioService = require('../services/resumeStudioService');
         const aiService = require('../services/aiService');
         const input = await resumeStudioService.resolveResumeStudioInput({
-            body: { jdText },
+            body: { jdText, yearsExperience: '4' },
             file: { originalname: 'synthetic-resume.docx', buffer: Buffer.from('synthetic file bytes') },
         }, 'BNS');
         input.mandatorySkills = ['Node.js'];

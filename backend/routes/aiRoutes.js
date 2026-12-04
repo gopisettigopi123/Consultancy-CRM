@@ -7,7 +7,6 @@ const resumeStudioUpload = require('../middlewares/resumeStudioUploadMiddleware'
 const {
     getAIStatus,
     getCandidatesForAI,
-    getRequirementsForResumeStudio,
     getResumeStudioTemplates,
     getManagedResumeStudioTemplates,
     createResumeStudioTemplate,
@@ -16,10 +15,7 @@ const {
     runTechFinder,
     runJDExtractor,
     runResumeAnalyzer,
-    runResumeStudioAnalysis,
-    runResumeStudioSuggestions,
-    recalculateResumeStudioMatch,
-    runSmartCandidateSearch,
+    createResumeStudioDocument,
     matchJDCandidates,
 } = require('../controllers/aiController');
 
@@ -30,7 +26,6 @@ router.use(requirePermission(...AI_ACCESS));
 
 router.get('/status', getAIStatus);
 router.get('/candidates', getCandidatesForAI);
-router.get('/resume-studio/requirements', requireFeatureFlag('resume_analyzer'), getRequirementsForResumeStudio);
 router.get('/resume-studio/templates', requireFeatureFlag('resume_analyzer'), getResumeStudioTemplates);
 router.get('/resume-studio/templates/manage', requireFeatureFlag('resume_analyzer'), requirePermission('manage_automations'), getManagedResumeStudioTemplates);
 router.post('/resume-studio/templates', requireFeatureFlag('resume_analyzer'), requirePermission('manage_automations'), validateBody({
@@ -85,24 +80,13 @@ router.post('/resume-analyzer', requireFeatureFlag('resume_analyzer'), aiRateAnd
     required: ['jdText'],
     objectIds: ['candidateId'],
 }), runResumeAnalyzer);
-router.post('/resume-studio/analyze', requireFeatureFlag('resume_analyzer'), aiRateAndQuotaGuard, resumeStudioUpload, validateBody({
-    allowed: ['jdText', 'resumeText', 'candidateId', 'requirementId'],
-    objectIds: ['candidateId', 'requirementId'],
-}), runResumeStudioAnalysis);
-router.post('/resume-studio/suggestions', requireFeatureFlag('resume_analyzer'), aiRateAndQuotaGuard, resumeStudioUpload, validateBody({
-    allowed: ['jdText', 'resumeText', 'candidateId', 'requirementId', 'templateId'],
-    objectIds: ['candidateId', 'requirementId', 'templateId'],
-}), runResumeStudioSuggestions);
-router.post('/resume-studio/recalculate', requireFeatureFlag('resume_analyzer'), aiRateAndQuotaGuard, resumeStudioUpload, validateBody({
-    allowed: ['jdText', 'resumeText', 'candidateId', 'requirementId', 'approvedSuggestions'],
-    required: ['approvedSuggestions'],
-    objectIds: ['candidateId', 'requirementId'],
-}), recalculateResumeStudioMatch);
-router.post('/smart-search', requireFeatureFlag('smart_search'), aiRateAndQuotaGuard, validateBody({
-    allowed: ['query', 'technology', 'minExperience', 'location', 'availabilityStage', 'company'],
-    numbers: ['minExperience'],
-}), runSmartCandidateSearch);
-router.post('/match-jd-candidates', requireFeatureFlag('smart_search'), aiRateAndQuotaGuard, validateBody({
+router.post('/resume-studio/create', requireFeatureFlag('resume_analyzer'), aiRateAndQuotaGuard, resumeStudioUpload, validateBody({
+    allowed: ['jdText', 'resumeText', 'candidateId', 'templateId', 'yearsExperience', 'manualPrompt'],
+    required: ['jdText', 'yearsExperience'],
+    numbers: ['yearsExperience'],
+    objectIds: ['candidateId', 'templateId'],
+}), createResumeStudioDocument);
+router.post('/match-jd-candidates', requireFeatureFlag('jd_candidate_match'), aiRateAndQuotaGuard, validateBody({
     allowed: ['requirementId', 'jdText', 'mandatorySkills', 'company'],
     objectIds: ['requirementId'],
 }), matchJDCandidates);

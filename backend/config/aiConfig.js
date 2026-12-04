@@ -53,6 +53,6 @@ module.exports = {
         tech_finder: toBool(process.env.AI_TECH_FINDER_ENABLED, true),
         jd_extractor: toBool(process.env.AI_JD_EXTRACTOR_ENABLED, true),
         resume_analyzer: toBool(process.env.AI_RESUME_ANALYZER_ENABLED, true),
-        smart_search: toBool(process.env.AI_SMART_SEARCH_ENABLED, true),
+        jd_candidate_match: toBool(process.env.AI_JD_CANDIDATE_MATCH_ENABLED, true),
     },
 };

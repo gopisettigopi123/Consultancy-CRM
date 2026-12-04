@@ -26,7 +26,6 @@ import AccountPage from './pages/AccountPage';
 import TechFinderPage from './modules/AIAutomation/pages/TechFinderPage';
 import JDExtractorPage from './modules/AIAutomation/pages/JDExtractorPage';
 import ResumeTailoringStudioPage from './modules/AIAutomation/pages/ResumeTailoringStudioPage';
-import SmartSearchPage from './modules/AIAutomation/pages/SmartSearchPage';
 import JDCandidateMatchPage from './modules/AIAutomation/pages/JDCandidateMatchPage';
 import JobRequirements from './pages/JobRequirements';
 import InterviewCalendar from './pages/InterviewCalendar';
@@ -171,12 +170,6 @@ const App = () => {
             <Route path="/ai/resume-analyzer" element={
               <ProtectedRoute permissions={['use_ai_hub', 'manage_automations']}>
                 <Layout><ResumeTailoringStudioPage /></Layout>
-              </ProtectedRoute>
-            } />
-
-            <Route path="/ai/smart-search" element={
-              <ProtectedRoute permissions={['use_ai_hub', 'manage_automations']}>
-                <Layout><SmartSearchPage /></Layout>
               </ProtectedRoute>
             } />
 

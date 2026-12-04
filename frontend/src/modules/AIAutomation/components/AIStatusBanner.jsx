@@ -59,15 +59,7 @@ const AIStatusBanner = ({ refreshTrigger }) => {
 
       <div className="d-flex align-items-center gap-3 text-muted-crm" style={{ fontSize: '0.76rem' }}>
         <span>
-          CRM daily usage: <strong>{status.quota?.usedToday ?? 0}</strong> / {status.quota?.dailyLimit ?? 50}
-        </span>
-        <span>
-          Tokens: <strong>{(status.quota?.totalTokens ?? 0).toLocaleString()}</strong>
-        </span>
-        <span>
-          {status.costEstimateAvailable
-            ? <>Est. Cost: <strong>${Number(status.quota?.totalCostUsd ?? 0).toFixed(4)}</strong></>
-            : 'Provider cost estimate unavailable for this model'}
+          Requests used today: <strong>{status.quota?.usedToday ?? 0}</strong> / {status.quota?.dailyLimit ?? 50}
         </span>
       </div>
     </div>

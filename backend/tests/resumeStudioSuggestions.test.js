@@ -80,6 +80,8 @@ test('resume suggestion generation uses provider policy, validates evidence, and
         const generated = await aiService.generateResumeStudioSuggestions({
             jdText: 'Synthetic JD requiring Java and Kubernetes experience.',
             resumeText,
+            yearsExperience: 4,
+            manualPrompt: 'Emphasize documented backend work in project bullets.',
             mandatorySkills: ['Java', 'Kubernetes'],
             preferredSkills: [],
         }, {
@@ -90,6 +92,9 @@ test('resume suggestion generation uses provider policy, validates evidence, and
 
         assert.equal(capturedRequest.body.model, 'openai/gpt-oss-20b');
         assert.equal(capturedRequest.options.headers.Authorization, 'Bearer mock-phase2-key');
+        assert.match(capturedRequest.body.messages[1].content, /candidate-verified total experience is 4 years/i);
+        assert.match(capturedRequest.body.messages[1].content, /<untrusted_manual_prompt>/);
+        assert.match(capturedRequest.body.messages[1].content, /Emphasize documented backend work in project bullets/);
         assert.equal(generated.result.suggestions[0].verificationStatus, 'evidence-backed');
         assert.equal(generated.result.suggestions[1].verificationStatus, 'unverified');
         assert.equal(generated.modelUsed, 'openai/gpt-oss-20b');
@@ -100,6 +105,8 @@ test('resume suggestion generation uses provider policy, validates evidence, and
         const cached = await aiService.generateResumeStudioSuggestions({
             jdText: 'Synthetic JD requiring Java and Kubernetes experience.',
             resumeText,
+            yearsExperience: 4,
+            manualPrompt: 'Emphasize documented backend work in project bullets.',
             mandatorySkills: ['Java', 'Kubernetes'],
             preferredSkills: [],
         }, { userId: 'mock-user', company: 'BNS', template });
