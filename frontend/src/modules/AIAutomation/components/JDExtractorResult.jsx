@@ -67,10 +67,17 @@ const JDExtractorResult = ({ output, copied, onCopy }) => {
             </div>
           </div>
 
-          <div>
+          <div className="mb-3">
             <div className="fw-semibold mb-1" style={{ fontSize: '0.78rem' }}>Responsibilities Summary</div>
             <p className="mb-0 text-muted-crm" style={{ fontSize: '0.82rem' }}>{result.responsibilitiesSummary}</p>
           </div>
+
+          {result.clientOverview && (
+            <div className="p-2 rounded border" style={{ background: 'var(--bg-dark)' }}>
+              <div className="fw-semibold mb-1" style={{ fontSize: '0.78rem' }}>About the Client</div>
+              <p className="mb-0 text-muted-crm" style={{ fontSize: '0.82rem' }}>{result.clientOverview}</p>
+            </div>
+          )}
         </div>
       )}
     </div>

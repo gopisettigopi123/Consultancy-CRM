@@ -44,6 +44,7 @@ const jobRequirementRoutes = require('./routes/jobRequirementRoutes');
 const interviewRoutes = require('./routes/interviewRoutes');
 
 // Mount routers
+app.get('/api/health', (req, res) => res.json({ ok: true, uptime: Math.round(process.uptime()) }));
 app.use('/api/auth', authRoutes);
 app.use('/api/candidates', candidateRoutes);
 app.use('/api/training', trainingRoutes);

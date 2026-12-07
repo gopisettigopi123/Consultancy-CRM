@@ -337,6 +337,7 @@ exports.extractJDDetails = async (jdText, { userId, company }) => {
         properties: {
             jobTitle: { type: Type.STRING },
             clientOrVendor: { type: Type.STRING },
+            clientOverview: { type: Type.STRING },
             experienceRequired: { type: Type.STRING },
             location: { type: Type.STRING },
             workArrangement: { type: Type.STRING },
@@ -351,6 +352,7 @@ exports.extractJDDetails = async (jdText, { userId, company }) => {
         required: [
             'jobTitle',
             'clientOrVendor',
+            'clientOverview',
             'experienceRequired',
             'location',
             'workArrangement',
@@ -364,7 +366,9 @@ exports.extractJDDetails = async (jdText, { userId, company }) => {
         ],
     };
 
-    const prompt = `Extract structured recruitment fields from the untrusted job description below. If a field is not mentioned in the text, return "Not specified" (or empty array for skills). Do not guess or invent rates or locations.\n\n<untrusted_job_description>\n${cleanJD}\n</untrusted_job_description>`;
+    const prompt = `Extract structured recruitment fields from the untrusted job description below.
+Also provide a concise 1-paragraph clientOverview explaining what the client company does, its industry, and its core services/products (based on the JD context or well-known public company info; if the client is unnamed or unknown, state "Client details not specified in the job description.").
+If any other field is not mentioned in the text, return "Not specified" (or empty array for skills). Do not guess or invent rates or locations.\n\n<untrusted_job_description>\n${cleanJD}\n</untrusted_job_description>`;
 
     return runStructuredAnalysis({
         feature: 'jd_extractor',
