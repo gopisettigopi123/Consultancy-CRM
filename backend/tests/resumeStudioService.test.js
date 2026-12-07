@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const AppError = require('../utils/AppError');
 const mammoth = require('mammoth');
 const { extractDocumentText } = require('../services/documentTextService');
+const crmReadService = require('../services/crmReadService');
 const { createResumeDocx } = require('../services/resumeDocumentService');
 const {
     calculateMatchScore,
@@ -203,6 +204,37 @@ test('resume studio accepts only a supplied experience value in range', () => {
         () => normalizeExperienceYears(''),
         (error) => error instanceof AppError && error.code === 'INVALID_EXPERIENCE_YEARS',
     );
+});
+
+test('resume studio handles candidate resumes unavailable on the server without an internal filesystem error', async () => {
+    const originalGetCandidateWithResumeText = crmReadService.getCandidateWithResumeText;
+    let readOptions;
+    crmReadService.getCandidateWithResumeText = async (_candidateId, _company, options) => {
+        readOptions = options;
+        return {
+            candidate: { fullName: 'Synthetic Candidate', resumeUrl: '/uploads/unavailable.pdf' },
+            resumeText: '',
+        };
+    };
+
+    try {
+        const { resolveResumeStudioInput } = require('../services/resumeStudioService');
+        await assert.rejects(
+            resolveResumeStudioInput({
+                body: {
+                    candidateId: '507f1f77bcf86cd799439011',
+                    jdText: 'Seeking an engineer with backend service experience.',
+                    yearsExperience: '4',
+                },
+            }, 'BNS'),
+            (error) => error instanceof AppError
+                && error.code === 'INVALID_RESUME_TEXT'
+                && error.statusCode === 400,
+        );
+        assert.deepEqual(readOptions, { includeResumeText: true });
+    } finally {
+        crmReadService.getCandidateWithResumeText = originalGetCandidateWithResumeText;
+    }
 });
 
 test('resume studio bounds additional manual prompt text', () => {

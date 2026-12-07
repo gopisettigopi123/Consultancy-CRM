@@ -1,10 +1,8 @@
-const fs = require('fs');
 const path = require('path');
 const AppError = require('../utils/AppError');
 const aiConfig = require('../config/aiConfig');
 const JobRequirement = require('../models/JobRequirement');
 const crmReadService = require('./crmReadService');
-const storageService = require('./storageService');
 const documentTextService = require('./documentTextService');
 const { withCompany } = require('../utils/companyScope');
 const { DEFAULT_RESUME_PROMPT_TEMPLATE, RESUME_STUDIO_SECTIONS } = require('../constants/resumeStudio');
@@ -66,11 +64,17 @@ const resolveResumeStudioInput = async ({ body, file }, company) => {
     const pastedResume = typeof body.resumeText === 'string' ? body.resumeText.trim() : '';
     const pastedJD = typeof body.jdText === 'string' ? body.jdText.trim() : '';
     let candidate = null;
+    let candidateResumeText = '';
     let requirement = null;
 
     if (candidateId) {
-        const resolved = await crmReadService.getCandidateWithResumeText(candidateId, company, { includeResumeText: false });
+        const resolved = await crmReadService.getCandidateWithResumeText(
+            candidateId,
+            company,
+            { includeResumeText: !pastedResume && !file },
+        );
         candidate = resolved.candidate;
+        candidateResumeText = resolved.resumeText;
         if (!candidate) {
             throw new AppError('Selected candidate not found in the active company.', 404, {}, 'CANDIDATE_NOT_FOUND');
         }
@@ -91,13 +95,8 @@ const resolveResumeStudioInput = async ({ body, file }, company) => {
     if (file) {
         const extension = path.extname(file.originalname || '').toLowerCase();
         resumeText = await documentTextService.extractDocumentText(file.buffer, extension);
-    } else if (!resumeText && candidate?.resumeUrl) {
-        const resumePath = storageService.getResumePath(candidate.resumeUrl);
-        const extension = path.extname(resumePath).toLowerCase();
-        if (['.pdf', '.docx', '.txt'].includes(extension)) {
-            const buffer = await fs.promises.readFile(resumePath);
-            resumeText = await documentTextService.extractDocumentText(buffer, extension);
-        }
+    } else if (!resumeText) {
+        resumeText = candidateResumeText;
     }
 
     let jdText = pastedJD;
