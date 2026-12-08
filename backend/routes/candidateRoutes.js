@@ -5,7 +5,7 @@ const { allowAccess } = require('../middlewares/permissionMiddleware');
 const { resumeUpload } = require('../middlewares/uploadMiddleware');
 const { validateObjectIdParams, validateBody, validateQuery } = require('../middlewares/validationMiddleware');
 const {
-    getCandidates, getCandidate, createCandidate,
+    getCandidates, getCandidate, downloadCandidateResume, createCandidate,
     updateCandidate, deleteCandidate, exportCandidates,
 } = require('../controllers/candidateController');
 
@@ -38,5 +38,7 @@ router.route('/:id')
         numbers: ['experience'],
     }), updateCandidate)
     .delete(protect, adminOnly, validateObjectIdParams('id'), deleteCandidate);
+
+router.get('/:id/resume', protect, viewCandidates, validateObjectIdParams('id'), downloadCandidateResume);
 
 module.exports = router;

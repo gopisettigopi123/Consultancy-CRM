@@ -64,7 +64,10 @@ test('dashboard calculations preserve response fields and apply company filters 
         pipelines.technologies = pipeline;
         return [{ _id: 'Java', count: 11 }, { _id: null, count: 3 }];
     });
-    replace(t, User, 'countDocuments', async () => 4);
+    replace(t, User, 'countDocuments', async (filter) => {
+        filters.users = filter;
+        return 4;
+    });
     replace(t, Role, 'countDocuments', async () => 5);
 
     const stats = await dashboardService.getStats('ALICE');
@@ -88,10 +91,11 @@ test('dashboard calculations preserve response fields and apply company filters 
 
     for (const name of ['submissions', 'mocks', 'marketing', 'technologies']) {
         assert.deepEqual(pipelines[name][0], {
-            $match: { $or: [{ company: 'ALICE' }, { company: { $exists: false } }, { company: null }, { company: '' }] },
+            $match: { company: 'ALICE' },
         });
     }
     for (const name of ['candidates', 'training', 'marketing', 'vendors']) {
-        assert.equal(filters[name].$or[0].company, 'ALICE');
+        assert.equal(filters[name].company, 'ALICE');
     }
+    assert.deepEqual(filters.users, { allowedCompanies: 'ALICE' });
 });

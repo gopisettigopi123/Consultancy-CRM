@@ -8,12 +8,16 @@ const UpdateUserRoleModal = ({
   onClose,
   user,
   roles,
+  companies,
   roleId,
   setRoleId,
+  company,
+  setCompany,
   updating,
   onSubmit,
 }) => {
   const selectedRole = roles.find((role) => role._id === roleId);
+  const isAdminRole = ['Admin', 'Admin Team'].includes(selectedRole?.name);
 
   return (
     <Modal show={show} onClose={onClose} title="Update User Role" size="md">
@@ -34,6 +38,18 @@ const UpdateUserRoleModal = ({
           </select>
         </div>
 
+        {!isAdminRole && <div className="mb-3">
+          <label className="form-label">Assigned Company</label>
+          <select
+            className="form-select form-select-crm"
+            value={company}
+            onChange={(event) => setCompany(event.target.value)}
+          >
+            <option value="">Select a company...</option>
+            {companies.filter((item) => item !== 'ALL').map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
+        </div>}
+
         <div className="bg-light-crm p-3 rounded small">
           {roleId && (
             <>
@@ -50,7 +66,7 @@ const UpdateUserRoleModal = ({
       </ModalBody>
       <ModalFooter>
         <Button variant="outline" onClick={onClose} label="Cancel" disabled={updating} />
-        <Button onClick={onSubmit} disabled={updating || !roleId} icon={<MdCheck />} label={updating ? 'Updating...' : 'Update Role'} />
+        <Button onClick={onSubmit} disabled={updating || !roleId || (!isAdminRole && !company)} icon={<MdCheck />} label={updating ? 'Updating...' : 'Update Role'} />
       </ModalFooter>
     </Modal>
   );

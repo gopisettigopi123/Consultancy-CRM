@@ -15,7 +15,11 @@ const Table = ({ columns, data, keyField = '_id', page, pages, setPage, onRowDou
           <tbody>
             {data.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="text-center py-4 text-muted-crm">No records found.</td>
+                <td colSpan={columns.length} className="text-center py-5">
+                  <div className="spinner-border text-primary" role="status">
+                    <span className="visually-hidden">Loading...</span>
+                  </div>
+                </td>
               </tr>
             ) : (
               data.map((row) => (

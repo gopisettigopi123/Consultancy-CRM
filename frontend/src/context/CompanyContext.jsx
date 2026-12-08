@@ -1,20 +1,44 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import { useAuth } from './AuthContext';
 
 const CompanyContext = createContext();
 
 const COMPANIES = ['BNS', 'CQ', 'TB', 'ALICE'];
 
 export const CompanyProvider = ({ children }) => {
+  const { user } = useAuth();
   const [activeCompany, setActiveCompany] = useState(() => {
     return localStorage.getItem('crm_active_company') || 'BNS';
   });
+  const roleName = user?.role?.name || user?.role;
+  const isOrganizationAdmin = roleName === 'Admin' || roleName === 'Admin Team';
+  const allowedCompanies = Array.isArray(user?.allowedCompanies) ? user.allowedCompanies : [];
+  const companies = useMemo(() => (
+    isOrganizationAdmin
+      ? [...COMPANIES, 'ALL']
+      : allowedCompanies.length === 1 && COMPANIES.includes(allowedCompanies[0])
+        ? allowedCompanies
+        : []
+  ), [isOrganizationAdmin, allowedCompanies]);
 
   useEffect(() => {
-    localStorage.setItem('crm_active_company', activeCompany);
+    if (!user) return;
+    if (!isOrganizationAdmin && companies.length === 1 && activeCompany !== companies[0]) {
+      setActiveCompany(companies[0]);
+    } else if (isOrganizationAdmin && ![...COMPANIES, 'ALL'].includes(activeCompany)) {
+      setActiveCompany(COMPANIES[0]);
+    } else if (!isOrganizationAdmin && companies.length === 0 && activeCompany) {
+      setActiveCompany('');
+    }
+  }, [user, isOrganizationAdmin, companies, activeCompany]);
+
+  useEffect(() => {
+    if (activeCompany) localStorage.setItem('crm_active_company', activeCompany);
+    else localStorage.removeItem('crm_active_company');
   }, [activeCompany]);
 
   return (
-    <CompanyContext.Provider value={{ activeCompany, setActiveCompany, companies: COMPANIES }}>
+    <CompanyContext.Provider value={{ activeCompany, setActiveCompany, companies }}>
       {children}
     </CompanyContext.Provider>
   );

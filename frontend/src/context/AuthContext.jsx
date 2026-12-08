@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { jwtDecode } from 'jwt-decode';
-import { logoutUser } from '../services/api';
+import { getMe, logoutUser } from '../services/api';
 
 
 const AuthContext = createContext(null);
@@ -11,20 +11,43 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (token) {
+    let active = true;
+    const restoreSession = async () => {
+      if (!token) {
+        setLoading(false);
+        return;
+      }
+
       try {
         const decoded = jwtDecode(token);
         if (decoded.exp * 1000 < Date.now()) {
-          logout();
+          await logout();
         } else {
           const stored = JSON.parse(localStorage.getItem('crm_user') || '{}');
-          setUser(stored);
+          if (active) setUser(stored);
+
+          try {
+            const { data: currentUser } = await getMe();
+            if (active) {
+              localStorage.setItem('crm_user', JSON.stringify(currentUser));
+              setUser(currentUser);
+            }
+          } catch (error) {
+            console.error('Unable to refresh the current user profile:', error);
+          }
         }
       } catch {
-        logout();
+        await logout();
+      } finally {
+        if (active) setLoading(false);
       }
-    }
-    setLoading(false);
+
+    };
+
+    restoreSession();
+    return () => {
+      active = false;
+    };
   }, [token]);
 
   const login = (userData, authToken) => {

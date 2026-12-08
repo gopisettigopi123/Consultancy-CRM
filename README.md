@@ -16,6 +16,10 @@ A full-stack **Recruitment & Staffing Consultancy CRM** built with the **MERN** 
 - **Password Recovery**: Email-based 10-minute OTP password reset via Nodemailer (Gmail SMTP).
 - **Multi-Company & Theme Support**: Switch active company context (`BNS`, `CQ`, `TB`, `ALICE`) and toggle light/dark themes.
 
+### Company access
+
+Administrators can switch between individual companies or `ALL`. Assign every non-admin user exactly one company from **User Management**; their API access and company selector are limited to that assignment. Accounts without a valid assignment are denied company data access until an administrator assigns one. Records without a company tag are intentionally excluded from company-specific views; review and tag legacy records as part of the rollout. When viewing `ALL`, administrators can read across companies but must select an individual company before changing company data.
+
 ---
 
 ## Tech Stack

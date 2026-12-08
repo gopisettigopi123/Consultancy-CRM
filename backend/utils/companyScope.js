@@ -6,26 +6,13 @@ const normalizeCompany = (value) => {
     return COMPANIES.includes(company) ? company : null;
 };
 
-/**
- * Records created before company tagging have no company field.
- * Those rows stay visible. Rows tagged with a company show only for that company.
- */
 const withCompany = (query = {}, company) => {
     const normalized = normalizeCompany(company);
     const base = query && Object.keys(query).length ? query : {};
     if (!normalized) return base;
 
-    const clause = {
-        $or: [
-            { company: normalized },
-            { company: { $exists: false } },
-            { company: null },
-            { company: '' },
-        ],
-    };
-
-    if (!Object.keys(base).length) return clause;
-    return { $and: [base, clause] };
+    if (!Object.keys(base).length) return { company: normalized };
+    return { $and: [base, { company: normalized }] };
 };
 
 const companyMatchStage = (company) => {

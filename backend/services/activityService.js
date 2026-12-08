@@ -9,8 +9,9 @@ const recordActivity = async (userId, action, details) => {
     }
 };
 
-const listRecent = async (limit = 100) => {
-    return ActivityLog.find()
+const listRecent = async (limit = 100, userId) => {
+    const filter = userId ? { user: userId } : {};
+    return ActivityLog.find(filter)
         .populate('user', 'name email')
         .sort({ timestamp: -1 })
         .limit(limit);

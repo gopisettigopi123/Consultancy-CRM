@@ -43,13 +43,13 @@ router.route('/roles/:id')
 router.route('/users')
     .get(manageUsers, getUsers)
     .post(manageUsers, validateBody({
-        allowed: ['name', 'email', 'password', 'role'],
+        allowed: ['name', 'email', 'password', 'role', 'allowedCompanies'],
         required: ['name', 'email', 'password', 'role'],
         objectIds: ['role'],
     }), createUser);
 router.route('/users/:id').delete(manageUsers, validateObjectIdParams('id'), deleteUser);
 router.route('/users/:id/role').put(manageUsers, validateObjectIdParams('id'), validateBody({
-    allowed: ['role'],
+    allowed: ['role', 'allowedCompanies'],
     required: ['role'],
     objectIds: ['role'],
 }), updateUserRole);

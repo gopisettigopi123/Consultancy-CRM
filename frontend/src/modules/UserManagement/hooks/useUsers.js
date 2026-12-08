@@ -21,6 +21,7 @@ const useUsers = (currentUser) => {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [newRoleId, setNewRoleId] = useState('');
+  const [newCompany, setNewCompany] = useState('');
   const [updating, setUpdating] = useState(false);
   const [newUser, setNewUser] = useState(EMPTY_NEW_USER);
   const inlineEdit = useInlineEdit({
@@ -54,6 +55,7 @@ const useUsers = (currentUser) => {
   const handleOpenRoleModal = (user) => {
     setSelectedUser(user);
     setNewRoleId(user.role?._id || '');
+    setNewCompany(user.allowedCompanies?.length === 1 ? user.allowedCompanies[0] : '');
     setShowRoleModal(true);
   };
 
@@ -61,7 +63,9 @@ const useUsers = (currentUser) => {
     if (!newRoleId) return;
     setUpdating(true);
     try {
-      await updateUserRole(selectedUser._id, newRoleId);
+      const selectedRole = roles.find((role) => role._id === newRoleId);
+      const allowedCompanies = ['Admin', 'Admin Team'].includes(selectedRole?.name) ? [] : [newCompany];
+      await updateUserRole(selectedUser._id, newRoleId, allowedCompanies);
       setShowRoleModal(false);
       fetchData();
     } catch (error) {
@@ -115,6 +119,8 @@ const useUsers = (currentUser) => {
     selectedUser,
     newRoleId,
     setNewRoleId,
+    newCompany,
+    setNewCompany,
     updating,
     newUser,
     setNewUser,

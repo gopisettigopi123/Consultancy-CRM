@@ -97,6 +97,6 @@ test('forced duplicate submission only accepts permitted fields and uses active 
     assert.equal(submittedPayload.forceCreate, undefined);
     assert.equal(submittedPayload.createdBy, undefined);
     assert.equal(submittedPayload.unexpected, undefined);
-    assert.equal(candidateFilter.$and[1].$or[0].company, 'ALICE');
-    assert.equal(vendorFilter.$and[1].$or[0].company, 'ALICE');
+    assert.equal(candidateFilter.$and[1].company, 'ALICE');
+    assert.equal(vendorFilter.$and[1].company, 'ALICE');
 });

@@ -2,7 +2,11 @@ import { MdCheck, MdEmail, MdLock, MdPerson } from 'react-icons/md';
 import Button from '../../../components/ui/Button';
 import Modal, { ModalBody, ModalFooter } from '../../../components/ui/Modal';
 
-const CreateUserModal = ({ show, onClose, roles, user, setUser, updating, onSubmit }) => (
+const CreateUserModal = ({ show, onClose, roles, companies, user, setUser, updating, onSubmit }) => {
+  const selectedRole = roles.find((role) => role._id === user.role);
+  const isAdminRole = ['Admin', 'Admin Team'].includes(selectedRole?.name);
+
+  return (
   <Modal show={show} onClose={onClose} title="Create New User" size="md">
     <form onSubmit={onSubmit}>
       <ModalBody>
@@ -35,6 +39,20 @@ const CreateUserModal = ({ show, onClose, roles, user, setUser, updating, onSubm
               {roles.map((role) => <option key={role._id} value={role._id}>{role.name}</option>)}
             </select>
           </div>
+          {!isAdminRole && <div className="col-12">
+            <label className="form-label">Assigned Company</label>
+            <select
+              className="form-select form-select-crm"
+              required
+              value={user.allowedCompanies[0] || ''}
+              onChange={(event) => setUser({ ...user, allowedCompanies: event.target.value ? [event.target.value] : [] })}
+            >
+              <option value="">Select a company...</option>
+              {companies.filter((company) => company !== 'ALL').map((company) => (
+                <option key={company} value={company}>{company}</option>
+              ))}
+            </select>
+          </div>}
         </div>
       </ModalBody>
       <ModalFooter>
@@ -43,6 +61,7 @@ const CreateUserModal = ({ show, onClose, roles, user, setUser, updating, onSubm
       </ModalFooter>
     </form>
   </Modal>
-);
+  );
+};
 
 export default CreateUserModal;

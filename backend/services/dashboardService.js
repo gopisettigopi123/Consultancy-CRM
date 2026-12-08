@@ -117,7 +117,9 @@ const getStats = async (company) => {
         measuredQuery('marketing count', () => Marketing.countDocuments(withCompany({}, company))),
         measuredQuery('vendor count', () => Vendor.countDocuments(withCompany({}, company))),
         measuredQuery('technology breakdown', () => Candidate.aggregate(techPipeline)),
-        measuredQuery('user count', () => User.countDocuments()),
+        measuredQuery('user count', () => User.countDocuments(
+            company && company !== 'ALL' ? { allowedCompanies: company } : {}
+        )),
         measuredQuery('role count', () => Role.countDocuments()),
     ]);
 
