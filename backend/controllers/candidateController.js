@@ -1,6 +1,10 @@
 const asyncHandler = require('../utils/asyncHandler');
 const { sendData } = require('../utils/apiResponse');
 const candidateService = require('../services/candidateService');
+const AppError = require('../utils/AppError');
+const storageService = require('../services/storageService');
+const fs = require('fs');
+const path = require('path');
 
 exports.getCandidates = asyncHandler(async (req, res) => {
     const result = await candidateService.list(req.query, req.company);
@@ -13,6 +17,25 @@ exports.getCandidates = asyncHandler(async (req, res) => {
 
 exports.getCandidate = asyncHandler(async (req, res) => {
     sendData(res, await candidateService.getById(req.params.id, req.company));
+});
+
+exports.downloadCandidateResume = asyncHandler(async (req, res, next) => {
+    const candidate = await candidateService.getById(req.params.id, req.company);
+    if (!candidate.resumeUrl) throw new AppError('Resume not found', 404, {}, 'RESUME_NOT_FOUND');
+
+    const filePath = storageService.getResumePath(candidate.resumeUrl);
+    try {
+        await fs.promises.access(filePath);
+    } catch (error) {
+        if (error.code === 'ENOENT') {
+            throw new AppError('Resume file not found', 404, {}, 'RESUME_NOT_FOUND');
+        }
+        throw error;
+    }
+
+    res.download(filePath, path.basename(filePath), (error) => {
+        if (error && !res.headersSent) next(error);
+    });
 });
 
 exports.createCandidate = asyncHandler(async (req, res) => {

@@ -37,8 +37,10 @@ export const createUser = async (userData) => {
     return await API.post(`${BASE}/users`, userData);
 };
 
-export const updateUserRole = async (userId, roleId) => {
-    return await API.put(`${BASE}/users/${userId}/role`, { role: roleId });
+export const updateUserRole = async (userId, roleId, allowedCompanies) => {
+    const data = { role: roleId };
+    if (allowedCompanies !== undefined) data.allowedCompanies = allowedCompanies;
+    return await API.put(`${BASE}/users/${userId}/role`, data);
 };
 
 export const deleteUser = async (userId) => {

@@ -4,6 +4,12 @@ const AppError = require('../utils/AppError');
 const { sendData } = require('../utils/apiResponse');
 const { normalizeCompany, withCompany, assignCompany } = require('../utils/companyScope');
 const { allowAccess } = require('../middlewares/permissionMiddleware');
+const {
+    validateCompanyAccess,
+    validateCompanyWriteContext,
+    isSelfProfileRoute,
+} = require('../middlewares/authMiddleware');
+const companyMiddleware = require('../middlewares/companyMiddleware');
 const { validateBody, validateQuery } = require('../middlewares/validationMiddleware');
 const errorMiddleware = require('../middlewares/errorMiddleware');
 
@@ -58,13 +64,68 @@ test('company helpers scope reads and override client-supplied company on writes
     assert.deepEqual(withCompany({ status: 'Selected' }, 'ALICE'), {
         $and: [
             { status: 'Selected' },
-            { $or: [{ company: 'ALICE' }, { company: { $exists: false } }, { company: null }, { company: '' }] },
+            { company: 'ALICE' },
         ],
     });
+    assert.deepEqual(withCompany({}, 'ALICE'), { company: 'ALICE' });
+    assert.deepEqual(withCompany({ status: 'Selected' }, 'ALL'), { status: 'Selected' });
     assert.deepEqual(assignCompany({ company: 'BNS', name: 'Example' }, 'CQ'), {
         name: 'Example',
         company: 'CQ',
     });
+});
+
+test('company access is restricted to exactly one assignment for non-admin users', () => {
+    const user = { role: { name: 'Recruiter' }, allowedCompanies: ['ALICE'] };
+    const request = { user, company: null };
+    validateCompanyAccess(request);
+    assert.equal(request.company, 'ALICE');
+
+    assert.throws(
+        () => validateCompanyAccess({ user, company: 'BNS' }),
+        { code: 'COMPANY_ACCESS_DENIED', statusCode: 403 },
+    );
+    assert.throws(
+        () => validateCompanyAccess({ user: { role: { name: 'Recruiter' } }, company: 'BNS' }),
+        { code: 'COMPANY_ASSIGNMENT_REQUIRED', statusCode: 403 },
+    );
+    assert.throws(
+        () => validateCompanyAccess({ user: { ...user, allowedCompanies: ['BNS', 'CQ'] }, company: 'BNS' }),
+        { code: 'COMPANY_ASSIGNMENT_REQUIRED', statusCode: 403 },
+    );
+    assert.doesNotThrow(
+        () => validateCompanyAccess({ user: { role: { name: 'Admin' } }, company: 'ALL' }),
+    );
+});
+
+test('invalid company contexts are rejected and writes require a single company', async () => {
+    const invalid = await runMiddleware(companyMiddleware, {
+        query: { company: 'OTHER' },
+        headers: {},
+    });
+    assert.equal(invalid.code, 'INVALID_COMPANY');
+
+    assert.throws(
+        () => validateCompanyWriteContext({ company: 'ALL', method: 'POST', originalUrl: '/api/candidates' }),
+        { code: 'COMPANY_CONTEXT_REQUIRED', statusCode: 400 },
+    );
+    assert.throws(
+        () => validateCompanyWriteContext({ company: null, method: 'POST', originalUrl: '/api/candidates' }),
+        { code: 'COMPANY_CONTEXT_REQUIRED', statusCode: 400 },
+    );
+    assert.doesNotThrow(
+        () => validateCompanyWriteContext({ company: 'ALL', method: 'POST', originalUrl: '/api/user-management/users' }),
+    );
+    assert.doesNotThrow(
+        () => validateCompanyWriteContext({ company: 'ALL', method: 'GET', originalUrl: '/api/candidates' }),
+    );
+});
+
+test('only authenticated self-profile endpoints skip company selection checks', () => {
+    assert.equal(isSelfProfileRoute({ baseUrl: '/api/auth', path: '/me' }), true);
+    assert.equal(isSelfProfileRoute({ baseUrl: '/api/auth', path: '/profile' }), true);
+    assert.equal(isSelfProfileRoute({ baseUrl: '/api/auth', path: '/users' }), false);
+    assert.equal(isSelfProfileRoute({ baseUrl: '/api/candidates', path: '/me' }), false);
 });
 
 test('success and application-error responses keep their established shapes', () => {

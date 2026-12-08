@@ -8,9 +8,11 @@ import useUsers from '../hooks/useUsers';
 import { MdDelete, MdShield, MdPerson, MdEmail, MdAdd } from 'react-icons/md';
 import InlineEditField from '../../../components/ui/InlineEditField';
 import InlineEditActions from '../../../components/ui/InlineEditActions';
+import { useCompany } from '../../../context/CompanyContext';
 
 const UserPage = () => {
   const { user: currentUser } = useAuth();
+  const { companies } = useCompany();
   const {
     users,
     roles,
@@ -22,6 +24,8 @@ const UserPage = () => {
     selectedUser,
     newRoleId,
     setNewRoleId,
+    newCompany,
+    setNewCompany,
     updating,
     newUser,
     setNewUser,
@@ -72,6 +76,15 @@ const UserPage = () => {
       ),
     },
     {
+      header: 'Company',
+      render: (user) => {
+        const roleName = user.role?.name || user.role;
+        const isAdminRole = ['Admin', 'Admin Team'].includes(roleName);
+        const assignedCompanies = user.allowedCompanies || [];
+        return <small className="text-muted-crm">{isAdminRole ? 'All companies' : assignedCompanies.join(', ') || 'Unassigned'}</small>;
+      },
+    },
+    {
       header: 'Permissions',
       render: (user) => <small className="text-muted-crm">{user.role?.permissions?.length || 0} active permissions</small>,
     },
@@ -111,7 +124,7 @@ const UserPage = () => {
       <div className="mb-4 d-flex justify-content-between align-items-center">
         <div>
           <h4 className="fw-bold mb-1" style={{ color: 'var(--text-primary)' }}>User Management</h4>
-          <p className="text-muted-crm mb-0">Assign system roles and manage user accounts.</p>
+          <p className="text-muted-crm mb-0">Assign system roles and restrict each user to one company.</p>
         </div>
         <Button variant="primary" icon={<MdAdd />} onClick={() => setShowCreateModal(true)} label="Create New User" />
       </div>
@@ -124,6 +137,7 @@ const UserPage = () => {
         show={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         roles={roles}
+        companies={companies}
         user={newUser}
         setUser={setNewUser}
         updating={updating}
@@ -135,8 +149,11 @@ const UserPage = () => {
         onClose={() => setShowRoleModal(false)}
         user={selectedUser}
         roles={roles}
+        companies={companies}
         roleId={newRoleId}
         setRoleId={setNewRoleId}
+        company={newCompany}
+        setCompany={setNewCompany}
         updating={updating}
         onSubmit={handleRoleUpdate}
       />

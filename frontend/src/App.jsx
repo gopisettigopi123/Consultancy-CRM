@@ -36,8 +36,8 @@ const App = () => {
   return (
     <ThemeProvider>
       <NotificationProvider>
-        <CompanyProvider>
-          <AuthProvider>
+        <AuthProvider>
+          <CompanyProvider>
             <DeleteConfirmationProvider>
               <Router>
           <Routes>
@@ -188,8 +188,8 @@ const App = () => {
           </Routes>
               </Router>
             </DeleteConfirmationProvider>
-          </AuthProvider>
-        </CompanyProvider>
+          </CompanyProvider>
+        </AuthProvider>
       </NotificationProvider>
     </ThemeProvider>
   );

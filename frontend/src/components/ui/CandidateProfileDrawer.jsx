@@ -9,7 +9,7 @@ import {
 import {
   getCandidate, getTrainingByCandidate,
   getMocksByCandidate, getMarketingByCandidate,
-  getSubmissionsByCandidate
+  getSubmissionsByCandidate, downloadCandidateResume
 } from '../../services/api';
 import Badge from './Badge';
 import { copyToClipboard } from '../../utils/clipboard';
@@ -83,6 +83,7 @@ const CandidateProfileDrawer = ({ candidateId, onClose }) => {
   const [marketing, setMarketing] = useState([]);
   const [submissions, setSubmissions] = useState([]);
   const [copied, setCopied] = useState(false);
+  const [resumeDownloadError, setResumeDownloadError] = useState('');
 
   // Fetch all candidate data
   const fetchData = useCallback(async () => {
@@ -134,6 +135,25 @@ const CandidateProfileDrawer = ({ candidateId, onClose }) => {
     copyToClipboard(text).then(ok => {
       if (ok) { setCopied(true); setTimeout(() => setCopied(false), 2000); }
     });
+  };
+
+  const handleResumeDownload = async (event) => {
+    event.preventDefault();
+    setResumeDownloadError('');
+    try {
+      const response = await downloadCandidateResume(candidate._id);
+      const objectUrl = window.URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = candidate.resumeUrl.replace(/\\/g, '/').split('/').pop() || 'resume';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => window.URL.revokeObjectURL(objectUrl), 1000);
+    } catch (error) {
+      console.error('Error downloading candidate resume:', error);
+      setResumeDownloadError(error.response?.data?.error || 'Unable to download this resume.');
+    }
   };
 
   // Derived stats
@@ -213,11 +233,12 @@ const CandidateProfileDrawer = ({ candidateId, onClose }) => {
                 {copied ? <MdCheck size={16} /> : <MdContentCopy size={16} />} {copied ? 'Copied!' : 'Copy'}
               </button>
               {candidate.resumeUrl && (
-                <a href={candidate.resumeUrl} target="_blank" rel="noreferrer" className="cpd-action-btn resume" title="Download Resume">
+                <button type="button" onClick={handleResumeDownload} className="cpd-action-btn resume" title="Download Resume">
                   <MdDownload size={16} /> Resume
-                </a>
+                </button>
               )}
             </div>
+            {resumeDownloadError && <div className="text-danger small mt-2" role="alert">{resumeDownloadError}</div>}
 
             {/* ─── Contact Details ─── */}
             <div className="cpd-contact-strip">

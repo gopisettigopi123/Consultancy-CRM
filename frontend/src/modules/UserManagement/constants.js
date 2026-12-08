@@ -3,6 +3,7 @@ export const EMPTY_NEW_USER = {
   email: '',
   password: '',
   role: '',
+  allowedCompanies: [],
 };
 
 export const EMPTY_ROLE_FORM = {

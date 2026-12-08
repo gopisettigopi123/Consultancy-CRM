@@ -65,23 +65,26 @@ const Navbar = ({ onToggleSidebar }) => {
         {/* Company Switcher */}
         <div className="d-flex align-items-center gap-2 me-0 pe-3 border-end border-secondary-subtle">
           <MdBusiness size={20} color="var(--primary)" />
-          <select
-            className="form-select form-select-sm fw-bold"
-            style={{
-              width: '100px',
-              background: 'var(--bg-dark)',
-              color: 'var(--text-primary)',
-              border: '1px solid var(--border-color)',
-              cursor: 'pointer',
-              fontSize: '0.9rem'
-            }}
-            value={activeCompany}
-            onChange={(e) => setActiveCompany(e.target.value)}
-          >
-            {companies.map(c => (
-              <option key={c} value={c} style={{ background: 'var(--bg-card)', color: 'var(--text-primary)' }}>{c}</option>
-            ))}
-          </select>
+          {companies.length ? (
+            <select
+              aria-label="Active company"
+              className="form-select form-select-sm fw-bold"
+              style={{
+                width: '110px',
+                background: 'var(--bg-dark)',
+                color: 'var(--text-primary)',
+                border: '1px solid var(--border-color)',
+                cursor: 'pointer',
+                fontSize: '0.9rem'
+              }}
+              value={activeCompany}
+              onChange={(e) => setActiveCompany(e.target.value)}
+            >
+              {companies.map(c => (
+                <option key={c} value={c} style={{ background: 'var(--bg-card)', color: 'var(--text-primary)' }}>{c}</option>
+              ))}
+            </select>
+          ) : <span className="text-muted-crm small">Company not assigned</span>}
         </div>
 
         {/* Theme Switcher Toggle */}

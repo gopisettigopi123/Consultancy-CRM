@@ -22,7 +22,13 @@ const Login = () => {
       const { data } = await loginUser(form);
       if (data.success) {
         login(
-          { _id: data._id, name: data.name, email: data.email, role: data.role },
+          {
+            _id: data._id,
+            name: data.name,
+            email: data.email,
+            role: data.role,
+            allowedCompanies: data.allowedCompanies || [],
+          },
           data.token
         );
         navigate('/');

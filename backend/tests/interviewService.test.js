@@ -51,7 +51,7 @@ test('interview scheduling validates company ownership, ignores body company and
     assert.equal(scheduled._id, 'interview-id');
     assert.equal(createdPayload.company, 'ALICE');
     assert.equal(createdPayload.interviewDate, '2026-12-10T10:00:00.000Z');
-    assert.equal(candidateFilter.$and[1].$or[0].company, 'ALICE');
+    assert.equal(candidateFilter.$and[1].company, 'ALICE');
     assert.deepEqual(activityCalls, [[
         'user-id',
         'SCHEDULED_INTERVIEW',

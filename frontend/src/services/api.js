@@ -11,9 +11,22 @@ API.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
-  const company = localStorage.getItem('crm_active_company');
+  let storedUser = null;
+  try {
+    storedUser = JSON.parse(localStorage.getItem('crm_user') || 'null');
+  } catch {
+    storedUser = null;
+  }
+  const roleName = storedUser?.role?.name || storedUser?.role;
+  const assignedCompanies = storedUser?.allowedCompanies;
+  const isOrganizationAdmin = roleName === 'Admin' || roleName === 'Admin Team';
+  const company = !isOrganizationAdmin && Array.isArray(assignedCompanies) && assignedCompanies.length === 1
+    ? assignedCompanies[0]
+    : localStorage.getItem('crm_active_company');
   if (company) {
     config.headers['X-Company'] = company;
+  } else {
+    delete config.headers['X-Company'];
   }
   return config;
 });
@@ -45,6 +58,7 @@ export const resetPassword = (data) => API.post('/auth/reset-password', data);
 // Candidates
 export const getCandidates = (params, config = {}) => API.get('/candidates', { ...config, params });
 export const getCandidate = (id) => API.get(`/candidates/${id}`);
+export const downloadCandidateResume = (id) => API.get(`/candidates/${id}/resume`, { responseType: 'blob' });
 export const createCandidate = (data) => API.post('/candidates', data);
 export const updateCandidate = (id, data) => API.put(`/candidates/${id}`, data);
 export const deleteCandidate = (id) => API.delete(`/candidates/${id}`);

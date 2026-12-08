@@ -12,25 +12,30 @@ const validateCompanyAccess = (req) => {
         return;
     }
 
-    if (!req.company) {
-        throw new AppError('Company context header is required', 403, {}, 'COMPANY_CONTEXT_REQUIRED');
+    if (!Array.isArray(allowedCompanies) || allowedCompanies.length !== 1 || !COMPANIES.includes(allowedCompanies[0])) {
+        throw new AppError('Your account must be assigned to exactly one company', 403, {}, 'COMPANY_ASSIGNMENT_REQUIRED');
     }
 
-    if (req.company === 'ALL') {
-        if (allowedCompanies === undefined || allowedCompanies === null) {
-            return;
-        }
-        if (!Array.isArray(allowedCompanies) || allowedCompanies.length !== COMPANIES.length) {
-            throw new AppError('Not authorized to access all companies', 403, {}, 'COMPANY_ACCESS_DENIED');
-        }
-        return;
-    }
+    const assignedCompany = allowedCompanies[0];
+    if (!req.company) req.company = assignedCompany;
 
-    if (allowedCompanies === undefined || allowedCompanies === null) return;
-    if (!Array.isArray(allowedCompanies) || !allowedCompanies.includes(req.company)) {
+    if (req.company === 'ALL' || req.company !== assignedCompany) {
         throw new AppError(`Not authorized to access company ${req.company}`, 403, {}, 'COMPANY_ACCESS_DENIED');
     }
 };
+
+const validateCompanyWriteContext = (req) => {
+    const isWriteRequest = !['GET', 'HEAD', 'OPTIONS'].includes(req.method);
+    const requestPath = req.originalUrl?.split('?')[0];
+    const globalManagementPath = ['/api/user-management', '/api/auth']
+        .some((basePath) => requestPath === basePath || requestPath?.startsWith(`${basePath}/`));
+    if ((!req.company || req.company === 'ALL') && isWriteRequest && !globalManagementPath) {
+        throw new AppError('Select one company before creating or changing company data', 400, {}, 'COMPANY_CONTEXT_REQUIRED');
+    }
+};
+
+const isSelfProfileRoute = (req) => req.baseUrl === '/api/auth'
+    && ['/me', '/profile'].includes(req.path);
 
 const protect = async (req, res, next) => {
     let token;
@@ -47,7 +52,10 @@ const protect = async (req, res, next) => {
                 populate: { path: 'permissions' }
             });
             if (!req.user) throw new AppError('User account no longer exists', 401, {}, 'UNAUTHORIZED');
-            validateCompanyAccess(req);
+            if (!isSelfProfileRoute(req)) {
+                validateCompanyAccess(req);
+                validateCompanyWriteContext(req);
+            }
             return next();
         } catch (error) {
             if (error instanceof AppError) return next(error);
@@ -70,4 +78,10 @@ const authorize = (...roles) => {
     };
 };
 
-module.exports = { protect, authorize };
+module.exports = {
+    protect,
+    authorize,
+    validateCompanyAccess,
+    validateCompanyWriteContext,
+    isSelfProfileRoute,
+};

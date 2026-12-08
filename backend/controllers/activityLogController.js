@@ -3,7 +3,9 @@ const { sendData } = require('../utils/apiResponse');
 const { listRecent, recordActivity } = require('../services/activityService');
 
 exports.getActivityLogs = asyncHandler(async (req, res) => {
-    sendData(res, await listRecent(100));
+    const roleName = req.user.role?.name || req.user.role;
+    const userId = ['Admin', 'Admin Team'].includes(roleName) ? undefined : req.user._id;
+    sendData(res, await listRecent(100, userId));
 });
 
 exports.recordActivity = recordActivity;
