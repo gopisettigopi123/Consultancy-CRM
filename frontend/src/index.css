@@ -1927,6 +1927,11 @@ body {
     --sidebar-width: 78px;
   }
 
+  .app-layout.sidebar-collapsed .sidebar:not(.collapsed) {
+    width: 260px;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.22);
+  }
+
   .sidebar.collapsed .sidebar-brand {
     padding: 12px 6px;
   }
