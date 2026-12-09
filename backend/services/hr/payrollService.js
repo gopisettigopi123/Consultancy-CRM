@@ -1,8 +1,8 @@
-const Payroll = require('../models/Payroll');
-const Employee = require('../models/Employee');
-const AppError = require('../utils/AppError');
-const { pick, requireFields } = require('../utils/pick');
-const { withCompany, assignCompany } = require('../utils/companyScope');
+const Payroll = require('../../models/Payroll');
+const Employee = require('../../models/Employee');
+const AppError = require('../../utils/AppError');
+const { pick, requireFields } = require('../../utils/pick');
+const { withCompany, assignCompany } = require('../../utils/companyScope');
 
 const FIELDS = ['paymentId', 'employee', 'employeeName', 'amount', 'month', 'disbursementDate', 'status', 'notes', 'company'];
 

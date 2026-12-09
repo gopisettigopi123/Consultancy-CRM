@@ -1,4 +1,4 @@
-const ActivityLog = require('../models/ActivityLog');
+const ActivityLog = require('../../models/ActivityLog');
 
 const recordActivity = async (userId, action, details) => {
     try {

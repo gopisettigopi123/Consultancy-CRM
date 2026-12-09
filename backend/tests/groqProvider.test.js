@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const groqProvider = require('../services/aiProviders/groqProvider');
-const { parseStructuredResponse, runAIRequest } = require('../services/aiRequestPolicy');
+const { parseStructuredResponse, runAIRequest } = require('../services/ai/aiRequestPolicy');
 
 const models = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
 const schema = {
@@ -178,7 +178,7 @@ test('the shared AI service can route a synthetic JD analysis to configured Groq
     };
 
     try {
-        const aiService = require('../services/aiService');
+        const aiService = require('../services/ai/aiService');
         const result = await aiService.analyzeTechnologyFromJD(
             'Synthetic job description requiring Node.js services.',
             { userId: 'mock-user', company: 'BNS' },

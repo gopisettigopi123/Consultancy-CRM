@@ -1,6 +1,6 @@
 const asyncHandler = require('../utils/asyncHandler');
 const { sendData } = require('../utils/apiResponse');
-const jobRequirementService = require('../services/jobRequirementService');
+const jobRequirementService = require('../services/recruitment/jobRequirementService');
 
 exports.getRequirements = asyncHandler(async (req, res) => {
     const result = await jobRequirementService.list(req.query, req.company);

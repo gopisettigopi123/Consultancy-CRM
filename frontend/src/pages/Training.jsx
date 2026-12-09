@@ -10,6 +10,7 @@ import InlineEditField from '../components/ui/InlineEditField';
 import InlineEditActions from '../components/ui/InlineEditActions';
 import { useAuth } from '../context/AuthContext';
 import { hasAccess } from '../utils/accessControl';
+import { MdSearch, MdClose } from 'react-icons/md';
 
 const booleanBadge = (value) => value
   ? <Badge status="Selected" label="Yes" style={{ padding: '3px 8px', fontSize: '0.65rem' }} />
@@ -19,6 +20,7 @@ const Training = () => {
   const { user } = useAuth();
   const canEditInline = hasAccess(user, { permissions: ['manage_training'] });
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
   const pages = 1;
   const {
     records,
@@ -41,6 +43,23 @@ const Training = () => {
     cancelEditing,
     saveEditing,
   } = useTraining();
+  const filteredRecords = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    if (!query) return records;
+
+    return records.filter((record) =>
+      [
+        record.candidate?.fullName,
+        record.candidate?.phoneNumber,
+        record.batchName,
+        record.marks,
+        record.notes,
+      ].some((value) =>
+        String(value ?? '').toLowerCase().includes(query)
+      )
+    );
+  }, [records, search]);
 
   const textField = (record, field, label) => editingId === record._id
     ? <InlineEditField label={label} value={draft[field]} onChange={(value) => setField(field, value)} />
@@ -82,24 +101,86 @@ const Training = () => {
       <div className="page-header">
         <div>
           <h5>Training Pipeline</h5>
-          <p>{loading ? 'Crunching data...' : `${records.length} active training record${records.length !== 1 ? 's' : ''}`}</p>
-        </div>
+          <p>
+            {loading
+              ? 'Crunching data...'
+              : search.trim()
+                ? `${filteredRecords.length} of ${records.length} training records`
+                : `${records.length} active training record${records.length !== 1 ? 's' : ''}`}
+          </p>        </div>
         <Button onClick={openAdd} variant="primary" icon={<MdAdd />} label="Add Training Record" />
       </div>
 
       <div className="crm-card">
+        <div className="d-flex align-items-center mb-3">
+          <div
+            className="position-relative"
+            style={{ width: '100%', maxWidth: '350px' }}
+          >
+            <MdSearch
+              size={20}
+              style={{
+                position: 'absolute',
+                left: '12px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                color: 'var(--text-secondary)',
+              }}
+            />
+
+            <input
+              type="text"
+              className="form-control"
+              placeholder="Search training records..."
+              aria-label="Search training records"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              style={{
+                paddingLeft: '38px',
+                paddingRight: '35px',
+              }}
+            />
+
+            {search && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => {
+                  setSearch('');
+                  setPage(1);
+                }}
+                style={{
+                  position: 'absolute',
+                  right: '10px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--text-secondary)',
+                  cursor: 'pointer',
+                }}
+              >
+                <MdClose size={18} />
+              </button>
+            )}
+          </div>
+        </div>
         {loading ? (
           <div className="text-center py-5"><div className="spinner-border" style={{ color: 'var(--primary)' }} /></div>
         ) : (
           <Table
             columns={columns}
-            data={records}
+            data={filteredRecords}
             page={page}
             pages={pages}
             setPage={setPage}
             onRowDoubleClick={canEditInline ? (event, record) => startEditing(record, event) : undefined}
           />
         )}
+
       </div>
 
       <TrainingRecordModal

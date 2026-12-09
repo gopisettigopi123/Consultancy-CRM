@@ -1,6 +1,6 @@
 const asyncHandler = require('../utils/asyncHandler');
 const { sendData } = require('../utils/apiResponse');
-const paymentService = require('../services/paymentService');
+const paymentService = require('../services/finance/paymentService');
 
 exports.getPayments = asyncHandler(async (req, res) => {
     sendData(res, await paymentService.list(req.company));

@@ -1,8 +1,8 @@
-const Marketing = require('../models/Marketing');
-const Candidate = require('../models/Candidate');
-const AppError = require('../utils/AppError');
-const { pick, requireFields } = require('../utils/pick');
-const { withCompany, assignCompany } = require('../utils/companyScope');
+const Marketing = require('../../models/Marketing');
+const Candidate = require('../../models/Candidate');
+const AppError = require('../../utils/AppError');
+const { pick, requireFields } = require('../../utils/pick');
+const { withCompany, assignCompany } = require('../../utils/companyScope');
 
 const FIELDS = ['candidate', 'marketingStartDate', 'marketingEmailId', 'vendorSubmissionCount', 'dailySubmissionTracker', 'notes', 'company'];
 

@@ -1,8 +1,8 @@
-const MockInterview = require('../models/MockInterview');
-const Candidate = require('../models/Candidate');
-const AppError = require('../utils/AppError');
-const { pick, requireFields } = require('../utils/pick');
-const { withCompany, assignCompany } = require('../utils/companyScope');
+const MockInterview = require('../../models/MockInterview');
+const Candidate = require('../../models/Candidate');
+const AppError = require('../../utils/AppError');
+const { pick, requireFields } = require('../../utils/pick');
+const { withCompany, assignCompany } = require('../../utils/companyScope');
 
 const FIELDS = ['candidate', 'mockType', 'score', 'feedback', 'date', 'status', 'company'];
 

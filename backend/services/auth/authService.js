@@ -1,9 +1,9 @@
 const jwt = require('jsonwebtoken');
-const User = require('../models/User');
-const Role = require('../models/Role');
-const AppError = require('../utils/AppError');
-const { sendResetOTP } = require('../utils/emailService');
-const { recordActivity } = require('./activityService');
+const User = require('../../models/User');
+const Role = require('../../models/Role');
+const AppError = require('../../utils/AppError');
+const { sendResetOTP } = require('../../utils/emailService');
+const { recordActivity } = require('../dashboard/activityService');
 
 const generateToken = (id) => jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '30d' });
 

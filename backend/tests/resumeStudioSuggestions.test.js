@@ -76,7 +76,7 @@ test('resume suggestion generation uses provider policy, validates evidence, and
     };
 
     try {
-        const aiService = require('../services/aiService');
+        const aiService = require('../services/ai/aiService');
         const generated = await aiService.generateResumeStudioSuggestions({
             jdText: 'Synthetic JD requiring Java and Kubernetes experience.',
             resumeText,

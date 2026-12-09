@@ -1,9 +1,9 @@
-const InterviewEvent = require('../models/InterviewEvent');
-const Candidate = require('../models/Candidate');
-const AppError = require('../utils/AppError');
-const { pick, requireFields } = require('../utils/pick');
-const { normalizeCompany, withCompany } = require('../utils/companyScope');
-const { recordActivity } = require('./activityService');
+const InterviewEvent = require('../../models/InterviewEvent');
+const Candidate = require('../../models/Candidate');
+const AppError = require('../../utils/AppError');
+const { pick, requireFields } = require('../../utils/pick');
+const { normalizeCompany, withCompany } = require('../../utils/companyScope');
+const { recordActivity } = require('../dashboard/activityService');
 
 const FIELDS = [
     'candidate', 'candidateName', 'clientName', 'round', 'interviewDate',

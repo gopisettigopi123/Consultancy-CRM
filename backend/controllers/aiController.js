@@ -1,16 +1,16 @@
 const aiConfig = require('../config/aiConfig');
-const aiService = require('../services/aiService');
-const crmReadService = require('../services/crmReadService');
+const aiService = require('../services/ai/aiService');
+const crmReadService = require('../services/ai/crmReadService');
 const AIAnalysisHistory = require('../models/AIAnalysisHistory');
 const AIUsage = require('../models/AIUsage');
 const ActivityLog = require('../models/ActivityLog');
 const JobRequirement = require('../models/JobRequirement');
 const Candidate = require('../models/Candidate');
 const { withCompany } = require('../utils/companyScope');
-const resumeStudioService = require('../services/resumeStudioService');
-const resumeDocumentService = require('../services/resumeDocumentService');
-const resumePromptTemplateService = require('../services/resumePromptTemplateService');
-const { classifyProviderError } = require('../services/aiRequestPolicy');
+const resumeStudioService = require('../services/ai/resumeStudioService');
+const resumeDocumentService = require('../services/ai/resumeDocumentService');
+const resumePromptTemplateService = require('../services/ai/resumePromptTemplateService');
+const { classifyProviderError } = require('../services/ai/aiRequestPolicy');
 
 const getTodayKey = () => new Date().toISOString().slice(0, 10);
 

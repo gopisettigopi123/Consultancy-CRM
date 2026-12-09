@@ -1,8 +1,8 @@
-const CandidatePayment = require('../models/CandidatePayment');
-const Candidate = require('../models/Candidate');
-const AppError = require('../utils/AppError');
-const { pick, requireFields } = require('../utils/pick');
-const { withCompany, assignCompany } = require('../utils/companyScope');
+const CandidatePayment = require('../../models/CandidatePayment');
+const Candidate = require('../../models/Candidate');
+const AppError = require('../../utils/AppError');
+const { pick, requireFields } = require('../../utils/pick');
+const { withCompany, assignCompany } = require('../../utils/companyScope');
 
 const FIELDS = ['candidate', 'company', 'amount', 'dueDate', 'status'];
 

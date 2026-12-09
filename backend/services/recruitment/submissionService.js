@@ -1,10 +1,10 @@
-const Submission = require('../models/Submission');
-const Candidate = require('../models/Candidate');
-const Vendor = require('../models/Vendor');
-const AppError = require('../utils/AppError');
-const { pick, requireFields } = require('../utils/pick');
-const { withCompany, assignCompany } = require('../utils/companyScope');
-const { escapeRegex, paginate } = require('../utils/query');
+const Submission = require('../../models/Submission');
+const Candidate = require('../../models/Candidate');
+const Vendor = require('../../models/Vendor');
+const AppError = require('../../utils/AppError');
+const { pick, requireFields } = require('../../utils/pick');
+const { withCompany, assignCompany } = require('../../utils/companyScope');
+const { escapeRegex, paginate } = require('../../utils/query');
 
 const FIELDS = ['candidate', 'vendor', 'clientName', 'submissionDate', 'rate', 'status', 'company'];
 

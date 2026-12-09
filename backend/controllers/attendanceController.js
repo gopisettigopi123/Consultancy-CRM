@@ -1,6 +1,6 @@
 const asyncHandler = require('../utils/asyncHandler');
 const { sendData } = require('../utils/apiResponse');
-const attendanceService = require('../services/attendanceService');
+const attendanceService = require('../services/hr/attendanceService');
 
 exports.getAttendance = asyncHandler(async (req, res) => {
     sendData(res, await attendanceService.list(req.company));

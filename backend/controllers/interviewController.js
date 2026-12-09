@@ -1,6 +1,6 @@
 const asyncHandler = require('../utils/asyncHandler');
 const { sendData } = require('../utils/apiResponse');
-const interviewService = require('../services/interviewService');
+const interviewService = require('../services/recruitment/interviewService');
 
 exports.getInterviews = asyncHandler(async (req, res) => {
     const result = await interviewService.list(req.query, req.company);

@@ -1,10 +1,10 @@
-const AppError = require('../utils/AppError');
-const ResumePromptTemplate = require('../models/ResumePromptTemplate');
-const { normalizeCompany } = require('../utils/companyScope');
+const AppError = require('../../utils/AppError');
+const ResumePromptTemplate = require('../../models/ResumePromptTemplate');
+const { normalizeCompany } = require('../../utils/companyScope');
 const {
     DEFAULT_RESUME_PROMPT_TEMPLATE,
     RESUME_STUDIO_SECTIONS,
-} = require('../constants/resumeStudio');
+} = require('../../constants/resumeStudio');
 
 const numericFields = {
     professionalSummaryPoints: { min: 1, max: 8 },

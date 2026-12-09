@@ -1,12 +1,12 @@
-const Candidate = require('../models/Candidate');
-const Vendor = require('../models/Vendor');
-const Submission = require('../models/Submission');
-const Training = require('../models/Training');
-const Marketing = require('../models/Marketing');
-const Mock = require('../models/MockInterview');
-const User = require('../models/User');
-const Role = require('../models/Role');
-const { withCompany, companyMatchStage } = require('../utils/companyScope');
+const Candidate = require('../../models/Candidate');
+const Vendor = require('../../models/Vendor');
+const Submission = require('../../models/Submission');
+const Training = require('../../models/Training');
+const Marketing = require('../../models/Marketing');
+const Mock = require('../../models/MockInterview');
+const User = require('../../models/User');
+const Role = require('../../models/Role');
+const { withCompany, companyMatchStage } = require('../../utils/companyScope');
 
 const measuredQuery = async (name, operation) => {
     const startedAt = process.hrtime.bigint();

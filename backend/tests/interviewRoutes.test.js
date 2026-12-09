@@ -4,7 +4,7 @@ const express = require('express');
 const authMiddleware = require('../middlewares/authMiddleware');
 const companyMiddleware = require('../middlewares/companyMiddleware');
 const errorMiddleware = require('../middlewares/errorMiddleware');
-const interviewService = require('../services/interviewService');
+const interviewService = require('../services/recruitment/interviewService');
 
 const originalProtect = authMiddleware.protect;
 authMiddleware.protect = (req, res, next) => {

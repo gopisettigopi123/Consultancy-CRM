@@ -1,10 +1,10 @@
-const JobRequirement = require('../models/JobRequirement');
-const Vendor = require('../models/Vendor');
-const AppError = require('../utils/AppError');
-const { pick, toStringList } = require('../utils/pick');
-const { normalizeCompany, withCompany } = require('../utils/companyScope');
-const { contains } = require('../utils/query');
-const { recordActivity } = require('./activityService');
+const JobRequirement = require('../../models/JobRequirement');
+const Vendor = require('../../models/Vendor');
+const AppError = require('../../utils/AppError');
+const { pick, toStringList } = require('../../utils/pick');
+const { normalizeCompany, withCompany } = require('../../utils/companyScope');
+const { contains } = require('../../utils/query');
+const { recordActivity } = require('../dashboard/activityService');
 
 const FIELDS = [
     'jobTitle', 'clientName', 'vendor', 'vendorName', 'company', 'experienceRequired',

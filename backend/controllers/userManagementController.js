@@ -1,6 +1,6 @@
 const asyncHandler = require('../utils/asyncHandler');
 const { sendData } = require('../utils/apiResponse');
-const userManagementService = require('../services/userManagementService');
+const userManagementService = require('../services/auth/userManagementService');
 
 exports.getPermissions = asyncHandler(async (req, res) => {
     sendData(res, await userManagementService.listPermissions());

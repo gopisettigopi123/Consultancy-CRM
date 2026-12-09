@@ -1,19 +1,19 @@
 const crypto = require('crypto');
 const { GoogleGenAI, Type } = require('@google/genai');
-const aiConfig = require('../config/aiConfig');
-const { DEFAULT_RESUME_PROMPT_TEMPLATE, RESUME_STUDIO_SECTIONS } = require('../constants/resumeStudio');
-const AIAnalysisHistory = require('../models/AIAnalysisHistory');
-const AIUsage = require('../models/AIUsage');
-const resumeStudioService = require('./resumeStudioService');
-const geminiProvider = require('./aiProviders/geminiProvider');
-const groqProvider = require('./aiProviders/groqProvider');
+const aiConfig = require('../../config/aiConfig');
+const { DEFAULT_RESUME_PROMPT_TEMPLATE, RESUME_STUDIO_SECTIONS } = require('../../constants/resumeStudio');
+const AIAnalysisHistory = require('../../models/AIAnalysisHistory');
+const AIUsage = require('../../models/AIUsage');
+const resumeStudioService = require('../ai/resumeStudioService');
+const geminiProvider = require('../aiProviders/geminiProvider');
+const groqProvider = require('../aiProviders/groqProvider');
 const {
     AIRequestError,
     classifyProviderError,
     createAIRequestError,
     parseStructuredResponse,
     runAIRequest,
-} = require('./aiRequestPolicy');
+} = require('../ai/aiRequestPolicy');
 
 let genAIClient = null;
 let genAIClientKey = null;

@@ -4,7 +4,7 @@ const AppError = require('../utils/AppError');
 const {
     normalizeTemplatePayload,
     requireCompany,
-} = require('../services/resumePromptTemplateService');
+} = require('../services/ai/resumePromptTemplateService');
 
 test('prompt template creation applies bounded defaults and accepts selected preferences', () => {
     const template = normalizeTemplatePayload({

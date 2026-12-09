@@ -1,6 +1,6 @@
 const asyncHandler = require('../utils/asyncHandler');
 const { sendSuccess } = require('../utils/apiResponse');
-const authService = require('../services/authService');
+const authService = require('../services/auth/authService');
 
 exports.registerUser = asyncHandler(async (req, res) => {
     sendSuccess(res, await authService.register(req.body), 201);

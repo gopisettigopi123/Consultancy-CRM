@@ -1,6 +1,6 @@
 const { PDFParse } = require('pdf-parse');
 const mammoth = require('mammoth');
-const AppError = require('../utils/AppError');
+const AppError = require('../../utils/AppError');
 
 const extractDocumentText = async (buffer, extension) => {
     if (!Buffer.isBuffer(buffer) || buffer.length === 0) {

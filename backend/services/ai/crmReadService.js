@@ -1,9 +1,9 @@
 const fs = require('fs');
 const path = require('path');
-const storageService = require('./storageService');
-const documentTextService = require('./documentTextService');
-const Candidate = require('../models/Candidate');
-const { withCompany } = require('../utils/companyScope');
+const storageService = require('../core/storageService');
+const documentTextService = require('../core/documentTextService');
+const Candidate = require('../../models/Candidate');
+const { withCompany } = require('../../utils/companyScope');
 
 /**
  * Safely extracts text from a candidate's uploaded PDF, DOCX, or TXT resume.

@@ -1,6 +1,6 @@
 const asyncHandler = require('../utils/asyncHandler');
 const { sendData, sendSuccess } = require('../utils/apiResponse');
-const submissionService = require('../services/submissionService');
+const submissionService = require('../services/recruitment/submissionService');
 
 exports.getAllSubmissions = asyncHandler(async (req, res) => {
     const result = await submissionService.list(req.query, req.company);

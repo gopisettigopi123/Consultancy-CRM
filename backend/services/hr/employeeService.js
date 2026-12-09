@@ -1,7 +1,7 @@
-const Employee = require('../models/Employee');
-const AppError = require('../utils/AppError');
-const { pick, requireFields } = require('../utils/pick');
-const { withCompany, assignCompany } = require('../utils/companyScope');
+const Employee = require('../../models/Employee');
+const AppError = require('../../utils/AppError');
+const { pick, requireFields } = require('../../utils/pick');
+const { withCompany, assignCompany } = require('../../utils/companyScope');
 
 const FIELDS = ['employeeId', 'name', 'role', 'email', 'phone', 'location', 'department', 'status', 'company'];
 

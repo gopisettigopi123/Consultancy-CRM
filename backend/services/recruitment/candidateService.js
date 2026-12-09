@@ -1,9 +1,9 @@
-const Candidate = require('../models/Candidate');
-const AppError = require('../utils/AppError');
-const { pick, toStringList, requireFields } = require('../utils/pick');
-const { withCompany, assignCompany } = require('../utils/companyScope');
-const { contains, paginate } = require('../utils/query');
-const { recordActivity } = require('./activityService');
+const Candidate = require('../../models/Candidate');
+const AppError = require('../../utils/AppError');
+const { pick, toStringList, requireFields } = require('../../utils/pick');
+const { withCompany, assignCompany } = require('../../utils/companyScope');
+const { contains, paginate } = require('../../utils/query');
+const { recordActivity } = require('../dashboard/activityService');
 
 const FIELDS = [
     'fullName', 'email', 'phoneNumber', 'technology', 'experience',

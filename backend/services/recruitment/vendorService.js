@@ -1,8 +1,8 @@
-const Vendor = require('../models/Vendor');
-const AppError = require('../utils/AppError');
-const { pick, requireFields } = require('../utils/pick');
-const { withCompany, assignCompany } = require('../utils/companyScope');
-const { contains } = require('../utils/query');
+const Vendor = require('../../models/Vendor');
+const AppError = require('../../utils/AppError');
+const { pick, requireFields } = require('../../utils/pick');
+const { withCompany, assignCompany } = require('../../utils/companyScope');
+const { contains } = require('../../utils/query');
 
 const FIELDS = ['vendorName', 'technology', 'location', 'rate', 'vendorCompany', 'email', 'client', 'company'];
 

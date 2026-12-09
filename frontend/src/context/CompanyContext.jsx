@@ -15,7 +15,7 @@ export const CompanyProvider = ({ children }) => {
   const allowedCompanies = Array.isArray(user?.allowedCompanies) ? user.allowedCompanies : [];
   const companies = useMemo(() => (
     isOrganizationAdmin
-      ? [...COMPANIES, 'ALL']
+      ? ['ALL', ...COMPANIES]
       : allowedCompanies.length === 1 && COMPANIES.includes(allowedCompanies[0])
         ? allowedCompanies
         : []
@@ -25,7 +25,7 @@ export const CompanyProvider = ({ children }) => {
     if (!user) return;
     if (!isOrganizationAdmin && companies.length === 1 && activeCompany !== companies[0]) {
       setActiveCompany(companies[0]);
-    } else if (isOrganizationAdmin && ![...COMPANIES, 'ALL'].includes(activeCompany)) {
+    } else if (isOrganizationAdmin && !['ALL' , ...COMPANIES].includes(activeCompany)) {
       setActiveCompany(COMPANIES[0]);
     } else if (!isOrganizationAdmin && companies.length === 0 && activeCompany) {
       setActiveCompany('');

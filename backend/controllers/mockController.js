@@ -1,6 +1,6 @@
 const asyncHandler = require('../utils/asyncHandler');
 const { sendData } = require('../utils/apiResponse');
-const mockService = require('../services/mockService');
+const mockService = require('../services/training/mockService');
 
 exports.getAllMocks = asyncHandler(async (req, res) => {
     const result = await mockService.list(req.company);

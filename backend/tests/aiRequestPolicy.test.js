@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { GoogleGenAI } = require('@google/genai');
-const { parseStructuredResponse, runAIRequest } = require('../services/aiRequestPolicy');
+const { parseStructuredResponse, runAIRequest } = require('../services/ai/aiRequestPolicy');
 
 const primaryModel = 'gemini-3.8-flash';
 const fallbackModel = 'gemini-3.6-flash';
@@ -202,8 +202,8 @@ test('an uploaded resume and job description are passed to a mocked structured a
         hiringManagerConcerns: [],
         recommendations: ['Keep the documented service experience clear.'],
     };
-    const originalExtract = require('../services/documentTextService').extractDocumentText;
-    const documentTextService = require('../services/documentTextService');
+    const originalExtract = require('../services/core/documentTextService').extractDocumentText;
+    const documentTextService = require('../services/core/documentTextService');
     const AIUsage = require('../models/AIUsage');
     const originalCreate = AIUsage.create;
     const originalFetch = globalThis.fetch;
@@ -223,8 +223,8 @@ test('an uploaded resume and job description are passed to a mocked structured a
     };
 
     try {
-        const resumeStudioService = require('../services/resumeStudioService');
-        const aiService = require('../services/aiService');
+        const resumeStudioService = require('../services/ai/resumeStudioService');
+        const aiService = require('../services/ai/aiService');
         const input = await resumeStudioService.resolveResumeStudioInput({
             body: { jdText, yearsExperience: '4' },
             file: { originalname: 'synthetic-resume.docx', buffer: Buffer.from('synthetic file bytes') },

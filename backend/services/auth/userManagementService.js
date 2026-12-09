@@ -1,9 +1,9 @@
-const User = require('../models/User');
-const Role = require('../models/Role');
-const Permission = require('../models/Permission');
-const AppError = require('../utils/AppError');
-const { pick, requireFields } = require('../utils/pick');
-const { COMPANIES } = require('../utils/companyScope');
+const User = require('../../models/User');
+const Role = require('../../models/Role');
+const Permission = require('../../models/Permission');
+const AppError = require('../../utils/AppError');
+const { pick, requireFields } = require('../../utils/pick');
+const { COMPANIES } = require('../../utils/companyScope');
 
 const isAdminRole = (role) => ['Admin', 'Admin Team'].includes(role?.name);
 const isOrganizationAdmin = (user) => isAdminRole(user?.role);

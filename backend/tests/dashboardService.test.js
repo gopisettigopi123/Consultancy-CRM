@@ -8,7 +8,7 @@ const Marketing = require('../models/Marketing');
 const Mock = require('../models/MockInterview');
 const User = require('../models/User');
 const Role = require('../models/Role');
-const dashboardService = require('../services/dashboardService');
+const dashboardService = require('../services/dashboard/dashboardService');
 
 const replace = (t, target, key, implementation) => {
     const original = target[key];

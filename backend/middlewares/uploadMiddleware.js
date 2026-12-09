@@ -1,6 +1,6 @@
 const multer = require('multer');
 const path = require('path');
-const storageService = require('../services/storageService');
+const storageService = require('../services/core/storageService');
 
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {

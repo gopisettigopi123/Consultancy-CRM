@@ -1,4 +1,4 @@
-const geminiProvider = require('./aiProviders/geminiProvider');
+const geminiProvider = require('../aiProviders/geminiProvider');
 
 class AIRequestError extends Error {
     constructor(message, statusCode, code, options = {}) {

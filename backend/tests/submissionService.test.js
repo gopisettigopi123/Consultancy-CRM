@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const Submission = require('../models/Submission');
 const Candidate = require('../models/Candidate');
 const Vendor = require('../models/Vendor');
-const submissionService = require('../services/submissionService');
+const submissionService = require('../services/recruitment/submissionService');
 
 const replace = (t, target, key, implementation) => {
     const original = target[key];

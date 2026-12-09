@@ -1,8 +1,8 @@
-const Training = require('../models/Training');
-const Candidate = require('../models/Candidate');
-const AppError = require('../utils/AppError');
-const { pick, requireFields } = require('../utils/pick');
-const { withCompany, assignCompany } = require('../utils/companyScope');
+const Training = require('../../models/Training');
+const Candidate = require('../../models/Candidate');
+const AppError = require('../../utils/AppError');
+const { pick, requireFields } = require('../../utils/pick');
+const { withCompany, assignCompany } = require('../../utils/companyScope');
 
 const FIELDS = ['candidate', 'batchName', 'firstSession', 'secondSession', 'mockGiven', 'movedToCallTraining', 'finalMock', 'marks', 'notes', 'company'];
 const POPULATE = { path: 'candidate', select: 'fullName email phoneNumber' };

@@ -1,8 +1,8 @@
 const asyncHandler = require('../utils/asyncHandler');
 const { sendData } = require('../utils/apiResponse');
-const candidateService = require('../services/candidateService');
+const candidateService = require('../services/recruitment/candidateService');
 const AppError = require('../utils/AppError');
-const storageService = require('../services/storageService');
+const storageService = require('../services/core/storageService');
 const fs = require('fs');
 const path = require('path');
 

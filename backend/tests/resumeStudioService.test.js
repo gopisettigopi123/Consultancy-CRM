@@ -2,9 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const AppError = require('../utils/AppError');
 const mammoth = require('mammoth');
-const { extractDocumentText } = require('../services/documentTextService');
-const crmReadService = require('../services/crmReadService');
-const { createResumeDocx } = require('../services/resumeDocumentService');
+const { extractDocumentText } = require('../services/core/documentTextService');
+const crmReadService = require('../services/ai/crmReadService');
+const { createResumeDocx } = require('../services/ai/resumeDocumentService');
 const {
     calculateMatchScore,
     normalizeResumeStudioResult,
@@ -13,7 +13,7 @@ const {
     buildTailoredResumeText,
     normalizeExperienceYears,
     normalizeManualPrompt,
-} = require('../services/resumeStudioService');
+} = require('../services/ai/resumeStudioService');
 
 test('resume studio applies consistent evidence weights and renormalizes missing skill groups', () => {
     const mandatory = [
@@ -218,7 +218,7 @@ test('resume studio handles candidate resumes unavailable on the server without 
     };
 
     try {
-        const { resolveResumeStudioInput } = require('../services/resumeStudioService');
+        const { resolveResumeStudioInput } = require('../services/ai/resumeStudioService');
         await assert.rejects(
             resolveResumeStudioInput({
                 body: {

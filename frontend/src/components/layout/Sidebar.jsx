@@ -9,6 +9,9 @@ const Sidebar = ({ isOpen, isCollapsed = false, onToggleCollapse, onClose }) => 
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const [hoverExpanded, setHoverExpanded] = useState(false);
+
+  const effectiveCollapsed = isCollapsed && !hoverExpanded;
 
   const userScope = user?._id || user?.email || 'default';
   const expandedStorageKey = `crm_sidebar_expanded_${userScope}`;
@@ -106,7 +109,11 @@ const Sidebar = ({ isOpen, isCollapsed = false, onToggleCollapse, onClose }) => 
   if (!user) return null;
 
   return (
-    <aside className={`sidebar ${isOpen ? 'open' : ''} ${isCollapsed ? 'collapsed' : ''}`}>
+    <aside
+      className={`sidebar ${isOpen ? 'open' : ''} ${effectiveCollapsed ? 'collapsed' : ''}`}
+      onMouseEnter={() => { if (effectiveCollapsed && window.innerWidth > 1024) setHoverExpanded(true); }}
+      onMouseLeave={() => setHoverExpanded(false)}
+    >
       <div className="sidebar-brand">
   <div className="sidebar-brand-row">
 
@@ -121,7 +128,7 @@ const Sidebar = ({ isOpen, isCollapsed = false, onToggleCollapse, onClose }) => 
         }}
       />
 
-      {!isCollapsed && (
+      {!effectiveCollapsed && (
         <span className="sidebar-subtitle">
           Recruitment Management
         </span>
@@ -134,17 +141,17 @@ const Sidebar = ({ isOpen, isCollapsed = false, onToggleCollapse, onClose }) => 
         className="sidebar-collapse-btn"
         onClick={onToggleCollapse}
         title={
-          isCollapsed
+          effectiveCollapsed
             ? 'Expand Sidebar'
             : 'Collapse Sidebar'
         }
         aria-label={
-          isCollapsed
+          effectiveCollapsed
             ? 'Expand Sidebar'
             : 'Collapse Sidebar'
         }
       >
-        {isCollapsed ? (
+        {effectiveCollapsed ? (
           <MdMenu size={18} />
         ) : (
           <MdMenuOpen size={18} />
@@ -158,7 +165,7 @@ const Sidebar = ({ isOpen, isCollapsed = false, onToggleCollapse, onClose }) => 
       <nav className="sidebar-nav" aria-label="Main Navigation">
         {visibleSections.map((sec) => (
           <div key={sec.section} className="nav-section-group">
-            {!isCollapsed && <div className="nav-section-label">{sec.section}</div>}
+            {!effectiveCollapsed && <div className="nav-section-label">{sec.section}</div>}
             {sec.items.map((group) => {
               const groupKey = group.category || group.label;
 
@@ -170,12 +177,12 @@ const Sidebar = ({ isOpen, isCollapsed = false, onToggleCollapse, onClose }) => 
                     to={group.to}
                     end={group.to === '/'}
                     title={group.label}
-                    data-tooltip={isCollapsed ? group.label : undefined}
+                    data-tooltip={effectiveCollapsed ? group.label : undefined}
                     className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
                     onClick={handleMobileClose}
                   >
                     {group.icon}
-                    {!isCollapsed && <span>{group.label}</span>}
+                    {!effectiveCollapsed && <span>{group.label}</span>}
                   </NavLink>
                 );
               }
@@ -191,7 +198,7 @@ const Sidebar = ({ isOpen, isCollapsed = false, onToggleCollapse, onClose }) => 
                   <div
                     className={`nav-link group-header ${isExpanded || hasActiveChild ? 'group-active' : ''}`}
                     onClick={() => {
-                      if (isCollapsed && group.items[0]?.to) {
+                      if (effectiveCollapsed && group.items[0]?.to) {
                         navigate(group.items[0].to);
                         handleMobileClose();
                       } else {
@@ -199,7 +206,7 @@ const Sidebar = ({ isOpen, isCollapsed = false, onToggleCollapse, onClose }) => 
                       }
                     }}
                     title={group.category}
-                    data-tooltip={isCollapsed ? group.category : undefined}
+                    data-tooltip={effectiveCollapsed ? group.category : undefined}
                     role="button"
                     tabIndex={0}
                     aria-expanded={isExpanded}
@@ -211,17 +218,17 @@ const Sidebar = ({ isOpen, isCollapsed = false, onToggleCollapse, onClose }) => 
                     }}
                     style={{
                       cursor: 'pointer',
-                      justifyContent: isCollapsed ? 'center' : 'space-between',
+                      justifyContent: effectiveCollapsed ? 'center' : 'space-between',
                     }}
                   >
                     <div className="d-flex align-items-center gap-2 min-w-0">
                       {group.icon}
-                      {!isCollapsed && <span className="text-truncate">{group.category}</span>}
+                      {!effectiveCollapsed && <span className="text-truncate">{group.category}</span>}
                     </div>
-                    {!isCollapsed && (isExpanded ? <MdExpandMore size={18} /> : <MdChevronRight size={18} />)}
+                    {!effectiveCollapsed && (isExpanded ? <MdExpandMore size={18} /> : <MdChevronRight size={18} />)}
                   </div>
 
-                  {!isCollapsed && isExpanded && (
+                  {!effectiveCollapsed && isExpanded && (
                     <div className="nav-sub-menu">
                       {group.items.map((item) => (
                         <NavLink
@@ -245,7 +252,7 @@ const Sidebar = ({ isOpen, isCollapsed = false, onToggleCollapse, onClose }) => 
       </nav>
 
       <div className="sidebar-footer">
-        {!isCollapsed && (
+        {!effectiveCollapsed && (
           <div className="user-badge mb-2 pb-2 border-bottom border-secondary-subtle gap-2">
             <div className="user-avatar" style={{ width: 32, height: 32, fontSize: '0.9rem' }}>
               {user.name?.charAt(0).toUpperCase()}
@@ -263,10 +270,10 @@ const Sidebar = ({ isOpen, isCollapsed = false, onToggleCollapse, onClose }) => 
         <button
           onClick={handleLogout}
           title="Logout"
-          data-tooltip={isCollapsed ? 'Logout' : undefined}
+          data-tooltip={effectiveCollapsed ? 'Logout' : undefined}
           className="sidebar-logout-btn d-flex align-items-center justify-content-center gap-2"
         >
-          <MdLogout size={16} /> {!isCollapsed && <span>Logout</span>}
+          <MdLogout size={16} /> {!effectiveCollapsed && <span>Logout</span>}
         </button>
       </div>
     </aside>

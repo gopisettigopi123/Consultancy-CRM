@@ -2,14 +2,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const InterviewEvent = require('../models/InterviewEvent');
 const Candidate = require('../models/Candidate');
-const activityService = require('../services/activityService');
+const activityService = require('../services/dashboard/activityService');
 
 const activityCalls = [];
 const originalRecordActivity = activityService.recordActivity;
 activityService.recordActivity = async (...args) => {
     activityCalls.push(args);
 };
-const interviewService = require('../services/interviewService');
+const interviewService = require('../services/recruitment/interviewService');
 activityService.recordActivity = originalRecordActivity;
 
 const replace = (t, target, key, implementation) => {

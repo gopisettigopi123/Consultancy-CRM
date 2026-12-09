@@ -1,11 +1,11 @@
 const path = require('path');
-const AppError = require('../utils/AppError');
-const aiConfig = require('../config/aiConfig');
-const JobRequirement = require('../models/JobRequirement');
-const crmReadService = require('./crmReadService');
-const documentTextService = require('./documentTextService');
-const { withCompany } = require('../utils/companyScope');
-const { DEFAULT_RESUME_PROMPT_TEMPLATE, RESUME_STUDIO_SECTIONS } = require('../constants/resumeStudio');
+const AppError = require('../../utils/AppError');
+const aiConfig = require('../../config/aiConfig');
+const JobRequirement = require('../../models/JobRequirement');
+const crmReadService = require('../ai/crmReadService');
+const documentTextService = require('../core/documentTextService');
+const { withCompany } = require('../../utils/companyScope');
+const { DEFAULT_RESUME_PROMPT_TEMPLATE, RESUME_STUDIO_SECTIONS } = require('../../constants/resumeStudio');
 
 const normalizeText = (value) => String(value || '')
     .normalize('NFKC')
