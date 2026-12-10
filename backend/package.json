@@ -5,7 +5,9 @@
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
-    "test": "node --test"
+    "test": "node --test",
+    "migrate:company:dry-run": "node scripts/migrateCompanyScope.js",
+    "migrate:company:apply": "node scripts/migrateCompanyScope.js --apply"
   },
   "keywords": [],
   "author": "",

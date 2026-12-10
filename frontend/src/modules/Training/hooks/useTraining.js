@@ -3,8 +3,10 @@ import moment from 'moment';
 import { getAllTraining, getCandidates, createTraining, updateTraining } from '../../../services/api';
 import { DEFAULT_TRAINING_FORM } from '../constants';
 import useInlineEdit from '../../../hooks/useInlineEdit';
+import { useCompany } from '../../../context/CompanyContext';
 
 const useTraining = () => {
+  const { activeCompany } = useCompany();
   const [records, setRecords] = useState([]);
   const [candidates, setCandidates] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -48,7 +50,7 @@ const useTraining = () => {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [activeCompany]);
 
   const openAdd = () => {
     setEditing(null);

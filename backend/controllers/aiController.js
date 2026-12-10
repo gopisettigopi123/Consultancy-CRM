@@ -32,9 +32,9 @@ const respondAIError = (res, error) => {
     });
 };
 
-const safeLogActivity = async (userId, action, details) => {
+const safeLogActivity = async (userId, action, details, companyId = null) => {
     try {
-        await ActivityLog.create({ user: userId, action, details });
+        await ActivityLog.create({ user: userId, action, details, ...(companyId ? { companyId } : {}) });
     } catch {
         // Non-blocking audit log
     }
@@ -46,14 +46,16 @@ const safeLogActivity = async (userId, action, details) => {
 exports.getAIStatus = async (req, res) => {
     try {
         const todayKey = getTodayKey();
-        const usageQuery = { user: req.user._id, dateKey: todayKey, cached: false, success: true };
-        if (req.company && req.company !== 'ALL') usageQuery.company = req.company;
+        const usageQuery = withCompany({
+            user: req.user._id,
+            dateKey: todayKey,
+            cached: false,
+            success: true,
+        }, req.companyScope);
         const [usedToday, costAgg] = await Promise.all([
             AIUsage.countDocuments(usageQuery),
             AIUsage.aggregate([
-                { $match: req.company && req.company !== 'ALL'
-                    ? { user: req.user._id, company: req.company }
-                    : { user: req.user._id } },
+                { $match: withCompany({ user: req.user._id }, req.companyScope) },
                 { $group: { _id: null, totalCost: { $sum: '$estimatedCostUsd' }, totalTokens: { $sum: '$totalTokens' }, totalCalls: { $sum: 1 } } },
             ]),
         ]);
@@ -94,7 +96,7 @@ exports.getAIStatus = async (req, res) => {
 // @access  Private (use_ai_hub)
 exports.getCandidatesForAI = async (req, res) => {
     try {
-        const candidates = await crmReadService.listCandidatesForAI(100, req.company);
+        const candidates = await crmReadService.listCandidatesForAI(100, req.companyScope);
         res.json({ success: true, data: candidates });
     } catch (error) {
         res.status(500).json({ success: false, error: error.message });
@@ -108,9 +110,9 @@ exports.getAIHistory = async (req, res) => {
     try {
         const { feature } = req.query;
         const roleName = req.user.role?.name || req.user.role;
-        const baseQuery = roleName === 'Admin' ? {} : { user: req.user._id };
+        const baseQuery = ['Admin', 'Admin Team'].includes(roleName) ? {} : { user: req.user._id };
         if (feature) baseQuery.feature = feature;
-        const query = withCompany(baseQuery, req.company);
+        const query = withCompany(baseQuery, req.companyScope);
 
         const history = await AIAnalysisHistory.find(query)
             .populate('user', 'name email')
@@ -131,13 +133,14 @@ exports.getAIHistory = async (req, res) => {
 exports.runTechFinder = async (req, res) => {
     try {
         const { jdText } = req.body;
-        const company = req.company || 'BNS';
+        const company = req.companyScope?.companyCode || req.company || 'BNS';
+        const companyId = req.companyScope?.companyId || null;
         if (!jdText || String(jdText).trim().length < 20) {
             return res.status(400).json({ success: false, error: 'Please provide a job description of at least 20 characters.' });
         }
 
-        const data = await aiService.analyzeTechnologyFromJD(jdText, { userId: req.user._id, company });
-        await safeLogActivity(req.user._id, 'AI_TECH_FINDER', `Analyzed JD technologies (${company})`);
+        const data = await aiService.analyzeTechnologyFromJD(jdText, { userId: req.user._id, company, companyId });
+        await safeLogActivity(req.user._id, 'AI_TECH_FINDER', `Analyzed JD technologies (${company})`, companyId);
         res.json({ success: true, data });
     } catch (error) {
         return respondAIError(res, error);
@@ -150,13 +153,14 @@ exports.runTechFinder = async (req, res) => {
 exports.runJDExtractor = async (req, res) => {
     try {
         const { jdText } = req.body;
-        const company = req.company || 'BNS';
+        const company = req.companyScope?.companyCode || req.company || 'BNS';
+        const companyId = req.companyScope?.companyId || null;
         if (!jdText || String(jdText).trim().length < 20) {
             return res.status(400).json({ success: false, error: 'Please provide an unstructured job description of at least 20 characters.' });
         }
 
-        const data = await aiService.extractJDDetails(jdText, { userId: req.user._id, company });
-        await safeLogActivity(req.user._id, 'AI_JD_EXTRACTOR', `Extracted structured JD fields (${company})`);
+        const data = await aiService.extractJDDetails(jdText, { userId: req.user._id, company, companyId });
+        await safeLogActivity(req.user._id, 'AI_JD_EXTRACTOR', `Extracted structured JD fields (${company})`, companyId);
         res.json({ success: true, data });
     } catch (error) {
         return respondAIError(res, error);
@@ -169,7 +173,8 @@ exports.runJDExtractor = async (req, res) => {
 exports.runResumeAnalyzer = async (req, res) => {
     try {
         const { jdText, resumeText, candidateId } = req.body;
-        const company = req.company || 'BNS';
+        const company = req.companyScope?.companyCode || req.company || 'BNS';
+        const companyId = req.companyScope?.companyId || null;
         if (!jdText || String(jdText).trim().length < 20) {
             return res.status(400).json({ success: false, error: 'Please provide a job description of at least 20 characters.' });
         }
@@ -178,7 +183,7 @@ exports.runResumeAnalyzer = async (req, res) => {
         let candidateName = '';
 
         if (candidateId) {
-            const { candidate, resumeText: extractedText } = await crmReadService.getCandidateWithResumeText(candidateId, company);
+            const { candidate, resumeText: extractedText } = await crmReadService.getCandidateWithResumeText(candidateId, req.companyScope);
             if (!candidate) {
                 return res.status(404).json({ success: false, error: 'Selected candidate not found.' });
             }
@@ -201,9 +206,9 @@ exports.runResumeAnalyzer = async (req, res) => {
 
         const data = await aiService.analyzeResumeAgainstJD(
             { jdText, resumeText: resolvedResumeText, candidateId: candidateId || null, candidateName },
-            { userId: req.user._id, company }
+            { userId: req.user._id, company, companyId }
         );
-        await safeLogActivity(req.user._id, 'AI_RESUME_ANALYZER', `Analyzed resume${candidateName ? ` for ${candidateName}` : ''}`);
+        await safeLogActivity(req.user._id, 'AI_RESUME_ANALYZER', `Analyzed resume${candidateName ? ` for ${candidateName}` : ''}`, companyId);
         res.json({ success: true, data });
     } catch (error) {
         return respondAIError(res, error);
@@ -212,12 +217,14 @@ exports.runResumeAnalyzer = async (req, res) => {
 
 exports.createResumeStudioDocument = async (req, res) => {
     try {
-        const company = req.company || 'BNS';
-        const input = await resumeStudioService.resolveResumeStudioInput(req, company);
-        const template = await resumePromptTemplateService.getTemplateForGeneration(req.body.templateId, company);
+        const company = req.companyScope?.companyCode || req.company || 'BNS';
+        const companyId = req.companyScope?.companyId || null;
+        const input = await resumeStudioService.resolveResumeStudioInput(req, req.companyScope);
+        const template = await resumePromptTemplateService.getTemplateForGeneration(req.body.templateId, req.companyScope);
         const generated = await aiService.generateResumeStudioSuggestions(input, {
             userId: req.user._id,
             company,
+            companyId,
             template,
         });
         const resumeText = resumeStudioService.buildTailoredResumeText(
@@ -225,7 +232,7 @@ exports.createResumeStudioDocument = async (req, res) => {
             generated.result.suggestions,
         );
         const document = await resumeDocumentService.createResumeDocx(resumeText);
-        await safeLogActivity(req.user._id, 'AI_RESUME_STUDIO_CREATED', 'Generated a JD-tailored Word resume');
+        await safeLogActivity(req.user._id, 'AI_RESUME_STUDIO_CREATED', 'Generated a JD-tailored Word resume', companyId);
         res.set('Cache-Control', 'no-store');
         res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
         res.attachment('tailored-resume.docx').send(document);
@@ -236,7 +243,7 @@ exports.createResumeStudioDocument = async (req, res) => {
 
 exports.getResumeStudioTemplates = async (req, res) => {
     try {
-        const data = await resumePromptTemplateService.listActiveTemplates(req.company || 'BNS');
+        const data = await resumePromptTemplateService.listActiveTemplates(req.companyScope);
         res.json({ success: true, data });
     } catch (error) {
         return respondAIError(res, error);
@@ -245,7 +252,7 @@ exports.getResumeStudioTemplates = async (req, res) => {
 
 exports.getManagedResumeStudioTemplates = async (req, res) => {
     try {
-        const data = await resumePromptTemplateService.listManagedTemplates(req.company || 'BNS');
+        const data = await resumePromptTemplateService.listManagedTemplates(req.companyScope);
         res.json({ success: true, data });
     } catch (error) {
         return respondAIError(res, error);
@@ -256,10 +263,10 @@ exports.createResumeStudioTemplate = async (req, res) => {
     try {
         const data = await resumePromptTemplateService.createTemplate({
             payload: req.body,
-            company: req.company || 'BNS',
+            company: req.companyScope,
             userId: req.user._id,
         });
-        await safeLogActivity(req.user._id, 'AI_RESUME_STUDIO_TEMPLATE_CREATED', 'Created a company prompt template');
+        await safeLogActivity(req.user._id, 'AI_RESUME_STUDIO_TEMPLATE_CREATED', 'Created a company prompt template', req.companyScope?.companyId);
         res.status(201).json({ success: true, data });
     } catch (error) {
         return respondAIError(res, error);
@@ -271,10 +278,10 @@ exports.updateResumeStudioTemplate = async (req, res) => {
         const data = await resumePromptTemplateService.updateTemplate({
             templateId: req.params.templateId,
             payload: req.body,
-            company: req.company || 'BNS',
+            company: req.companyScope,
             userId: req.user._id,
         });
-        await safeLogActivity(req.user._id, 'AI_RESUME_STUDIO_TEMPLATE_UPDATED', 'Updated a company prompt template');
+        await safeLogActivity(req.user._id, 'AI_RESUME_STUDIO_TEMPLATE_UPDATED', 'Updated a company prompt template', req.companyScope?.companyId);
         res.json({ success: true, data });
     } catch (error) {
         return respondAIError(res, error);
@@ -295,7 +302,7 @@ exports.matchJDCandidates = async (req, res) => {
         let requirement = null;
 
         if (requirementId) {
-            requirement = await JobRequirement.findOne(withCompany({ _id: requirementId }, req.company)).lean();
+            requirement = await JobRequirement.findOne(withCompany({ _id: requirementId }, req.companyScope)).lean();
             if (!requirement) {
                 return res.status(404).json({ success: false, error: 'Job requirement not found.' });
             }
@@ -308,7 +315,7 @@ exports.matchJDCandidates = async (req, res) => {
         }
 
         const searchText = `${targetTitle} ${jdText} ${targetSkills.join(' ')}`.toLowerCase();
-        const candidates = await Candidate.find(withCompany({}, req.company))
+        const candidates = await Candidate.find(withCompany({}, req.companyScope))
             .select('fullName email technology experience location phoneNumber resumeUrl')
             .lean();
 
@@ -361,7 +368,7 @@ exports.matchJDCandidates = async (req, res) => {
             .sort((a, b) => b.score - a.score)
             .slice(0, 15);
 
-        await safeLogActivity(req.user._id, 'AI_JD_CANDIDATE_MATCH', `Matched candidates for ${targetTitle}`);
+        await safeLogActivity(req.user._id, 'AI_JD_CANDIDATE_MATCH', `Matched candidates for ${targetTitle}`, req.companyScope?.companyId);
 
         res.json({
             success: true,

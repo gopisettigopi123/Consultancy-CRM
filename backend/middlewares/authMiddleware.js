@@ -1,7 +1,8 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const Company = require('../models/Company');
 const AppError = require('../utils/AppError');
-const { COMPANIES } = require('../utils/companyScope');
+const { COMPANIES, normalizeCompany } = require('../utils/companyScope');
 
 const validateCompanyAccess = (req) => {
     const roleName = req.user?.role?.name || req.user?.role;
@@ -34,6 +35,116 @@ const validateCompanyWriteContext = (req) => {
     }
 };
 
+const getOrganizationCompanySet = async () => {
+    const companies = await Company.find({ isActive: true }).select('_id code').lean();
+    if (companies.length) {
+        return {
+            companyIds: companies.map((company) => company._id),
+            companyCodes: companies.map((company) => company.code),
+        };
+    }
+    return {
+        companyIds: [],
+        companyCodes: [...COMPANIES],
+    };
+};
+
+const getUserCompanySet = async (user) => {
+    const allowedCompanyIds = Array.isArray(user.allowedCompanyIds) ? user.allowedCompanyIds : [];
+    const allowedCompanies = Array.isArray(user.allowedCompanies) ? user.allowedCompanies : [];
+    const requestedIds = allowedCompanyIds.filter(Boolean);
+    const requestedCodes = allowedCompanies.map(normalizeCompany).filter(Boolean);
+
+    if (requestedIds.length) {
+        const companies = await Company.find({ _id: { $in: requestedIds }, isActive: true })
+            .select('_id code')
+            .lean();
+        if (companies.length) {
+            return {
+                companyIds: companies.map((company) => company._id),
+                companyCodes: companies.map((company) => company.code),
+            };
+        }
+    }
+
+    if (requestedCodes.length) {
+        const companies = await Company.find({ code: { $in: requestedCodes }, isActive: true })
+            .select('_id code')
+            .lean();
+        return {
+            companyIds: companies.map((company) => company._id),
+            companyCodes: companies.length
+                ? companies.map((company) => company.code)
+                : requestedCodes,
+        };
+    }
+
+    return { companyIds: [], companyCodes: [] };
+};
+
+const resolveCompanyScope = async (req) => {
+    const roleName = req.user?.role?.name || req.user?.role;
+    const isOrganizationAdmin = roleName === 'Admin' || roleName === 'Admin Team';
+    const authorized = isOrganizationAdmin
+        ? await getOrganizationCompanySet()
+        : await getUserCompanySet(req.user);
+
+    if (!authorized.companyCodes.length) {
+        throw new AppError(
+            'Your account has no active company assignment',
+            403,
+            {},
+            'COMPANY_ASSIGNMENT_REQUIRED',
+        );
+    }
+
+    const requested = req.company;
+    if (requested === 'ALL') {
+        req.companyScope = {
+            mode: 'all',
+            companyCode: 'ALL',
+            companyId: null,
+            companyIds: authorized.companyIds,
+            companyCodes: authorized.companyCodes,
+        };
+        return;
+    }
+
+    if (!requested) {
+        if (authorized.companyCodes.length === 1) {
+            req.company = authorized.companyCodes[0];
+        } else {
+            throw new AppError(
+                'Select a company before accessing company data',
+                400,
+                {},
+                'COMPANY_CONTEXT_REQUIRED',
+            );
+        }
+    }
+
+    const companyCode = normalizeCompany(req.company);
+    if (!companyCode || !authorized.companyCodes.includes(companyCode)) {
+        throw new AppError(
+            `Not authorized to access company ${req.company}`,
+            403,
+            {},
+            'COMPANY_ACCESS_DENIED',
+        );
+    }
+
+    const companyIndex = authorized.companyCodes.indexOf(companyCode);
+    const companyId = authorized.companyIds[companyIndex] || null;
+    req.company = companyCode;
+    req.companyScope = {
+        mode: 'single',
+        companyCode,
+        companyId,
+        companyIds: companyId ? [companyId] : [],
+        companyCodes: [companyCode],
+    };
+};
+
 const isSelfProfileRoute = (req) => req.baseUrl === '/api/auth'
     && ['/me', '/profile'].includes(req.path);
 
@@ -53,7 +164,7 @@ const protect = async (req, res, next) => {
             });
             if (!req.user) throw new AppError('User account no longer exists', 401, {}, 'UNAUTHORIZED');
             if (!isSelfProfileRoute(req)) {
-                validateCompanyAccess(req);
+                await resolveCompanyScope(req);
                 validateCompanyWriteContext(req);
             }
             return next();
@@ -82,6 +193,7 @@ module.exports = {
     protect,
     authorize,
     validateCompanyAccess,
+    resolveCompanyScope,
     validateCompanyWriteContext,
     isSelfProfileRoute,
 };

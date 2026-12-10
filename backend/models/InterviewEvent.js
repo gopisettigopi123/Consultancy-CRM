@@ -51,8 +51,15 @@ const interviewEventSchema = new mongoose.Schema({
         enum: ['BNS', 'CQ', 'TB', 'ALICE'],
         default: 'BNS',
     },
+    companyId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Company',
+        index: true,
+    },
 }, {
     timestamps: true,
 });
+
+interviewEventSchema.index({ companyId: 1, interviewDate: 1 });
 
 module.exports = mongoose.model('InterviewEvent', interviewEventSchema);

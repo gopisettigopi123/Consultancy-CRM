@@ -20,9 +20,12 @@ API.interceptors.request.use((config) => {
   const roleName = storedUser?.role?.name || storedUser?.role;
   const assignedCompanies = storedUser?.allowedCompanies;
   const isOrganizationAdmin = roleName === 'Admin' || roleName === 'Admin Team';
-  const company = !isOrganizationAdmin && Array.isArray(assignedCompanies) && assignedCompanies.length === 1
-    ? assignedCompanies[0]
-    : localStorage.getItem('crm_active_company');
+  const storedCompany = localStorage.getItem('crm_active_company');
+  const company = !isOrganizationAdmin && Array.isArray(assignedCompanies) && assignedCompanies.length
+    ? (storedCompany === 'ALL' || assignedCompanies.includes(storedCompany)
+      ? storedCompany
+      : assignedCompanies[0])
+    : storedCompany;
   if (company) {
     config.headers['X-Company'] = company;
   } else {

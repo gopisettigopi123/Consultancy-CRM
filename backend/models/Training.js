@@ -38,10 +38,16 @@ const trainingSchema = new mongoose.Schema({
         type: String,
         enum: ['BNS', 'CQ', 'TB', 'ALICE'],
     },
+    companyId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Company',
+        index: true,
+    },
 }, {
     timestamps: true,
 });
 
 trainingSchema.index({ company: 1, candidate: 1 });
+trainingSchema.index({ companyId: 1, candidate: 1 });
 
 module.exports = mongoose.model('Training', trainingSchema);

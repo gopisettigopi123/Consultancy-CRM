@@ -3,8 +3,10 @@ import { getAllVendors, createVendor, updateVendor, deleteVendor } from '../../.
 import { DEFAULT_VENDOR_FORM } from '../constants';
 import { useDeleteConfirmation } from '../../../context/DeleteConfirmationContext';
 import useInlineEdit from '../../../hooks/useInlineEdit';
+import { useCompany } from '../../../context/CompanyContext';
 
 const useVendors = () => {
+  const { activeCompany } = useCompany();
   const { requestDelete } = useDeleteConfirmation();
   const [vendors, setVendors] = useState([]);
   const [search, setSearch] = useState('');
@@ -56,7 +58,7 @@ const useVendors = () => {
 
   useEffect(() => {
     fetchData();
-  }, [debouncedSearch]);
+  }, [debouncedSearch, activeCompany]);
 
   const openAdd = () => {
     setEditing(null);

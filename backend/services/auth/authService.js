@@ -17,6 +17,7 @@ const publicUser = (user, token) => {
         phone: user.phone,
         role: user.role,
         allowedCompanies: isAdminRole ? ['BNS', 'CQ', 'TB', 'ALICE'] : user.allowedCompanies,
+        allowedCompanyIds: user.allowedCompanyIds || [],
         ...(token ? { token } : {}),
     };
 };

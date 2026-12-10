@@ -69,6 +69,6 @@ test('interview routes validate scheduling input and retain the established succ
         success: true,
         data: { _id: 'interview-id', candidateName: 'Alex Candidate' },
     });
-    assert.equal(received.company, 'ALICE');
+    assert.equal(received.company.companyCode, 'ALICE');
     assert.equal(received.userId, 'admin-id');
 });

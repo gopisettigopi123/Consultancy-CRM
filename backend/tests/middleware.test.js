@@ -1,8 +1,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const mongoose = require('mongoose');
 const AppError = require('../utils/AppError');
 const { sendData } = require('../utils/apiResponse');
-const { normalizeCompany, withCompany, assignCompany } = require('../utils/companyScope');
+const {
+    normalizeCompany,
+    withCompany,
+    assignCompany,
+    scopeAllowsCompany,
+} = require('../utils/companyScope');
 const { allowAccess } = require('../middlewares/permissionMiddleware');
 const {
     validateCompanyAccess,
@@ -68,11 +74,46 @@ test('company helpers scope reads and override client-supplied company on writes
         ],
     });
     assert.deepEqual(withCompany({}, 'ALICE'), { company: 'ALICE' });
-    assert.deepEqual(withCompany({ status: 'Selected' }, 'ALL'), { status: 'Selected' });
+    assert.deepEqual(withCompany({ status: 'Selected' }, 'ALL'), {
+        $and: [
+            { status: 'Selected' },
+            { company: { $in: ['BNS', 'CQ', 'TB', 'ALICE'] } },
+        ],
+    });
     assert.deepEqual(assignCompany({ company: 'BNS', name: 'Example' }, 'CQ'), {
         name: 'Example',
         company: 'CQ',
     });
+
+    const companyId = new mongoose.Types.ObjectId();
+    const scope = {
+        mode: 'single',
+        companyCode: 'ALICE',
+        companyId,
+        companyIds: [companyId],
+        companyCodes: ['ALICE'],
+    };
+    assert.deepEqual(assignCompany({ company: 'BNS', companyId: new mongoose.Types.ObjectId() }, scope), {
+        company: 'ALICE',
+        companyId,
+    });
+    assert.equal(scopeAllowsCompany(scope, 'ALICE', companyId), true);
+    assert.equal(scopeAllowsCompany(scope, 'BNS', companyId), false);
+});
+
+test('ALL scope is constrained to the authenticated company set', () => {
+    const companyId = new mongoose.Types.ObjectId();
+    const scope = {
+        mode: 'all',
+        companyCode: 'ALL',
+        companyId: null,
+        companyIds: [companyId],
+        companyCodes: ['ALICE'],
+    };
+    const filter = withCompany({ status: 'Selected' }, scope);
+    assert.deepEqual(filter.$and[0], { status: 'Selected' });
+    assert.deepEqual(filter.$and[1].$or[0], { companyId: { $in: [companyId] } });
+    assert.deepEqual(filter.$and[1].$or[1].company, { $in: ['ALICE'] });
 });
 
 test('company access is restricted to exactly one assignment for non-admin users', () => {

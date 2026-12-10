@@ -7,7 +7,12 @@ const { withCompany } = require('../utils/companyScope');
 // @access  Private (manage_automations)
 exports.getAutomations = async (req, res) => {
     try {
-        const rules = await AutomationRule.find(withCompany({}, req.company))
+        const rules = await AutomationRule.find({
+            $or: [
+                { scope: 'global' },
+                withCompany({}, req.companyScope),
+            ],
+        })
             .populate('createdBy', 'name email')
             .sort({ createdAt: -1 })
             .lean();
@@ -22,7 +27,7 @@ exports.getAutomations = async (req, res) => {
 // @access  Private (manage_automations)
 exports.getAutomationExecutions = async (req, res) => {
     try {
-        const logs = await AutomationExecution.find(withCompany({}, req.company))
+        const logs = await AutomationExecution.find(withCompany({}, req.companyScope))
             .populate('rule', 'name trigger action')
             .sort({ createdAt: -1 })
             .limit(50)

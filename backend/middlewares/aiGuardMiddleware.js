@@ -1,6 +1,7 @@
 const aiConfig = require('../config/aiConfig');
 const AIUsage = require('../models/AIUsage');
 const { requirePermission } = require('./permissionMiddleware');
+const { withCompany } = require('../utils/companyScope');
 
 // Sliding-window in-memory rate limiter per user (minute-level burst guard)
 const userRequestsMap = new Map();
@@ -42,12 +43,12 @@ const aiRateAndQuotaGuard = async (req, res, next) => {
         timestamps.push(now);
         userRequestsMap.set(userId, timestamps);
 
-        const todayUsed = await AIUsage.countDocuments({
+        const todayUsed = await AIUsage.countDocuments(withCompany({
             user: req.user._id,
             dateKey: getTodayKey(),
             cached: false,
             success: true,
-        });
+        }, req.companyScope));
 
         if (todayUsed >= aiConfig.limits.dailyLimitPerUser) {
             return res.status(429).json({

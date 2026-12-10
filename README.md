@@ -18,7 +18,9 @@ A full-stack **Recruitment & Staffing Consultancy CRM** built with the **MERN** 
 
 ### Company access
 
-Administrators can switch between individual companies or `ALL`. Assign every non-admin user exactly one company from **User Management**; their API access and company selector are limited to that assignment. Accounts without a valid assignment are denied company data access until an administrator assigns one. Records without a company tag are intentionally excluded from company-specific views; review and tag legacy records as part of the rollout. When viewing `ALL`, administrators can read across companies but must select an individual company before changing company data.
+Company records use `Company` ObjectId references in the shared MongoDB database. Organization administrators can switch between individual companies or `ALL`; non-admin users can be assigned one or more companies and can view `ALL` only across their authorized companies. The backend resolves and authorizes the company scope before every company-owned read or write. `ALL` is read-only for company data; select an individual company before creating or changing records.
+
+The migration runner is safety-first. Run `npm run migrate:company:dry-run` from `backend/` to generate a report without writing data. Applying a migration requires `CONFIRM_COMPANY_MIGRATION=YES` and `npm run migrate:company:apply`; unresolved or mismatched records are quarantined in the report instead of being guessed.
 
 ---
 

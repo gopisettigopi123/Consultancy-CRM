@@ -130,6 +130,7 @@ const runStructuredAnalysis = async ({
     feature,
     userId,
     company = 'BNS',
+    companyId = null,
     cachePayload,
     inputSummary,
     candidateId = null,
@@ -142,10 +143,12 @@ const runStructuredAnalysis = async ({
     const cacheCutoff = new Date(Date.now() - aiConfig.limits.cacheTtlMinutes * 60 * 1000);
 
     // 1. Check cache
+    const companyFilter = companyId ? { companyId } : { company };
     const cachedRecord = persistHistory ? await AIAnalysisHistory.findOne({
         feature,
         inputHash,
         createdAt: { $gte: cacheCutoff },
+        ...companyFilter,
     })
         .sort({ createdAt: -1 })
         .lean() : null;
@@ -154,6 +157,7 @@ const runStructuredAnalysis = async ({
         await AIUsage.create({
             user: userId,
             company,
+            companyId,
             feature,
             modelUsed: cachedRecord.modelUsed || aiConfig.primary.model,
             cached: true,
@@ -220,6 +224,7 @@ const runStructuredAnalysis = async ({
         await AIUsage.create({
             user: userId,
             company,
+            companyId,
             feature,
             modelUsed,
             promptTokens,
@@ -243,6 +248,7 @@ const runStructuredAnalysis = async ({
     await AIUsage.create({
         user: userId,
         company,
+        companyId,
         feature,
         modelUsed,
         promptTokens,
@@ -260,6 +266,7 @@ const runStructuredAnalysis = async ({
         history = await AIAnalysisHistory.create({
             user: userId,
             company,
+            companyId,
             feature,
             inputHash,
             inputSummary: String(inputSummary || '').slice(0, 200),
@@ -280,7 +287,7 @@ const runStructuredAnalysis = async ({
 };
 
 // ── Feature 1: AI Technology Finder ──
-exports.analyzeTechnologyFromJD = async (jdText, { userId, company }) => {
+exports.analyzeTechnologyFromJD = async (jdText, { userId, company, companyId }) => {
     const cleanJD = sanitizeText(jdText);
     const schema = {
         type: Type.OBJECT,
@@ -322,6 +329,7 @@ exports.analyzeTechnologyFromJD = async (jdText, { userId, company }) => {
         feature: 'tech_finder',
         userId,
         company,
+        companyId,
         cachePayload: cleanJD,
         inputSummary: cleanJD.slice(0, 140),
         prompt,
@@ -330,7 +338,7 @@ exports.analyzeTechnologyFromJD = async (jdText, { userId, company }) => {
 };
 
 // ── Feature 2: AI JD Extractor ──
-exports.extractJDDetails = async (jdText, { userId, company }) => {
+exports.extractJDDetails = async (jdText, { userId, company, companyId }) => {
     const cleanJD = sanitizeText(jdText);
     const schema = {
         type: Type.OBJECT,
@@ -374,6 +382,7 @@ If any other field is not mentioned in the text, return "Not specified" (or empt
         feature: 'jd_extractor',
         userId,
         company,
+        companyId,
         cachePayload: cleanJD,
         inputSummary: cleanJD.slice(0, 140),
         prompt,
@@ -382,7 +391,7 @@ If any other field is not mentioned in the text, return "Not specified" (or empt
 };
 
 // ── Feature 3: AI Resume Analyzer ──
-exports.analyzeResumeAgainstJD = async ({ jdText, resumeText, candidateId, candidateName }, { userId, company }) => {
+exports.analyzeResumeAgainstJD = async ({ jdText, resumeText, candidateId, candidateName }, { userId, company, companyId }) => {
     const cleanJD = sanitizeText(jdText);
     const cleanResume = sanitizeText(resumeText);
 
@@ -422,6 +431,7 @@ This recommendation is advisory for recruiter review only.\n\n<untrusted_job_des
         feature: 'resume_analyzer',
         userId,
         company,
+        companyId,
         cachePayload: { cleanJD, cleanResume, candidateId },
         inputSummary: `${candidateName || 'Pasted Resume'} vs ${cleanJD.slice(0, 80)}`,
         candidateId,
@@ -442,7 +452,7 @@ exports.analyzeResumeForStudio = async ({
     candidateId,
     mandatorySkills = [],
     preferredSkills = [],
-}, { userId, company }) => {
+}, { userId, company, companyId }) => {
     const cleanJD = sanitizeText(jdText);
     const cleanResume = sanitizeText(resumeText);
     const cachePayload = {
@@ -463,6 +473,7 @@ exports.analyzeResumeForStudio = async ({
         await AIUsage.create({
             user: userId,
             company,
+            companyId,
             feature: 'resume_studio_analysis',
             modelUsed: cachedEntry.modelUsed,
             cached: true,
@@ -536,6 +547,7 @@ Provide practical resume quality recommendations and hiring-manager concerns bas
         feature: 'resume_studio_analysis',
         userId,
         company,
+        companyId,
         cachePayload,
         inputSummary: '',
         candidateId: candidateId || null,
@@ -567,7 +579,7 @@ exports.generateResumeStudioSuggestions = async ({
     manualPrompt = '',
     mandatorySkills = [],
     preferredSkills = [],
-}, { userId, company, template = DEFAULT_RESUME_PROMPT_TEMPLATE }) => {
+}, { userId, company, companyId, template = DEFAULT_RESUME_PROMPT_TEMPLATE }) => {
     const cleanJD = sanitizeText(jdText);
     const cleanResume = sanitizeText(resumeText);
     const cleanManualPrompt = sanitizeText(manualPrompt);
@@ -603,6 +615,7 @@ exports.generateResumeStudioSuggestions = async ({
         await AIUsage.create({
             user: userId,
             company,
+            companyId,
             feature: 'resume_studio_suggestions',
             modelUsed: cachedEntry.modelUsed,
             cached: true,
@@ -670,6 +683,7 @@ ${cleanResume}
         feature: 'resume_studio_suggestions',
         userId,
         company,
+        companyId,
         cachePayload,
         inputSummary: '',
         candidateId: candidateId || null,

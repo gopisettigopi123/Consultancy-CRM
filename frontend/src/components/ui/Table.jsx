@@ -1,6 +1,6 @@
 import React from 'react';
 
-const Table = ({ columns, data, keyField = '_id', page, pages, setPage, onRowDoubleClick }) => {
+const Table = ({ columns, data, keyField = '_id', page, pages, setPage, onRowDoubleClick, loading = false, emptyMessage = 'No records found.' }) => {
   return (
     <>
       <div className="table-responsive">
@@ -13,7 +13,7 @@ const Table = ({ columns, data, keyField = '_id', page, pages, setPage, onRowDou
             </tr>
           </thead>
           <tbody>
-            {data.length === 0 ? (
+            {loading ? (
               <tr>
                 <td colSpan={columns.length} className="text-center py-5">
                   <div className="spinner-border text-primary" role="status">
@@ -21,6 +21,8 @@ const Table = ({ columns, data, keyField = '_id', page, pages, setPage, onRowDou
                   </div>
                 </td>
               </tr>
+            ) : data.length === 0 ? (
+              <tr><td colSpan={columns.length} className="text-center py-5 text-muted-crm">{emptyMessage}</td></tr>
             ) : (
               data.map((row) => (
                 <tr

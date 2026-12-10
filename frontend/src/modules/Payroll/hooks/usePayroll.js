@@ -3,8 +3,10 @@ import { createPayroll, deletePayroll, getEmployees, getPayrolls, updatePayroll 
 import { EMPTY_PAYROLL_FORM } from '../constants';
 import { useDeleteConfirmation } from '../../../context/DeleteConfirmationContext';
 import useInlineEdit from '../../../hooks/useInlineEdit';
+import { useCompany } from '../../../context/CompanyContext';
 
 const usePayroll = () => {
+  const { activeCompany } = useCompany();
   const { requestDelete } = useDeleteConfirmation();
   const [payrolls, setPayrolls] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -37,15 +39,23 @@ const usePayroll = () => {
   const fetchAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [payrollResponse, employeeResponse] = await Promise.all([getPayrolls(), getEmployees()]);
-      if (payrollResponse.data?.success) setPayrolls(payrollResponse.data.data || []);
-      if (employeeResponse.data?.success) setEmployees(employeeResponse.data.data || []);
+      const results = await Promise.allSettled([getPayrolls(), getEmployees()]);
+      const payrollResponse = results[0].status === 'fulfilled' ? results[0].value : null;
+      const employeeResponse = results[1].status === 'fulfilled' ? results[1].value : null;
+      if (Array.isArray(payrollResponse?.data?.data)) {
+        setPayrolls(payrollResponse.data.data.map((payroll) => ({
+          ...payroll,
+          employeeName: payroll.employeeName || payroll.employee_name || payroll.employee?.name || payroll.employee?.fullName || 'Unknown employee',
+        })));
+      }
+      if (Array.isArray(employeeResponse?.data?.data)) setEmployees(employeeResponse.data.data);
+      if (!payrollResponse) throw results[0].reason;
     } catch (requestError) {
       console.error('Failed to load payrolls:', requestError);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeCompany]);
 
   useEffect(() => {
     fetchAll();

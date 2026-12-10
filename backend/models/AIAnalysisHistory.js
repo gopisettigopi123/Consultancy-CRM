@@ -12,6 +12,11 @@ const aiAnalysisHistorySchema = new mongoose.Schema({
         default: 'BNS',
         index: true,
     },
+    companyId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Company',
+        index: true,
+    },
     feature: {
         type: String,
         enum: [
@@ -57,5 +62,6 @@ const aiAnalysisHistorySchema = new mongoose.Schema({
 });
 
 aiAnalysisHistorySchema.index({ feature: 1, inputHash: 1, createdAt: -1 });
+aiAnalysisHistorySchema.index({ companyId: 1, feature: 1, inputHash: 1, createdAt: -1 });
 
 module.exports = mongoose.model('AIAnalysisHistory', aiAnalysisHistorySchema);

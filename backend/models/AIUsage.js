@@ -11,6 +11,11 @@ const aiUsageSchema = new mongoose.Schema({
         type: String,
         default: 'BNS',
     },
+    companyId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Company',
+        index: true,
+    },
     feature: {
         type: String,
         required: true,
@@ -61,5 +66,6 @@ const aiUsageSchema = new mongoose.Schema({
 });
 
 aiUsageSchema.index({ user: 1, dateKey: 1 });
+aiUsageSchema.index({ companyId: 1, user: 1, dateKey: 1 });
 
 module.exports = mongoose.model('AIUsage', aiUsageSchema);

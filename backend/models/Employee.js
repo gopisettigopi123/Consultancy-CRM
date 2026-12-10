@@ -4,7 +4,6 @@ const employeeSchema = new mongoose.Schema({
     employeeId: {
         type: String,
         required: true,
-        unique: true,
         trim: true,
     },
     name: {
@@ -20,7 +19,6 @@ const employeeSchema = new mongoose.Schema({
     email: {
         type: String,
         required: true,
-        unique: true,
         trim: true,
     },
     phone: {
@@ -44,8 +42,16 @@ const employeeSchema = new mongoose.Schema({
         type: String,
         enum: ['BNS', 'CQ', 'TB', 'ALICE'],
     },
+    companyId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Company',
+        index: true,
+    },
 }, {
     timestamps: true,
 });
+
+employeeSchema.index({ companyId: 1, employeeId: 1 }, { unique: true });
+employeeSchema.index({ companyId: 1, email: 1 }, { unique: true });
 
 module.exports = mongoose.model('Employee', employeeSchema);

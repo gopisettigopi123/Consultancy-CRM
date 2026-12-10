@@ -3,8 +3,10 @@ import moment from 'moment';
 import { getAllVendors, getCandidates } from '../../../services/api';
 import { createSubmission, getSubmissions, updateSubmission } from '../api';
 import { EMPTY_SUBMISSION_FORM } from '../constants';
+import { useCompany } from '../../../context/CompanyContext';
 
 const useSubmissions = () => {
+  const { activeCompany } = useCompany();
   const [records, setRecords] = useState([]);
   const [candidates, setCandidates] = useState([]);
   const [vendors, setVendors] = useState([]);
@@ -36,7 +38,7 @@ const useSubmissions = () => {
     } finally {
       setLoading(false);
     }
-  }, [filterStatus, page]);
+  }, [filterStatus, page, activeCompany]);
 
   useEffect(() => {
     fetchData();

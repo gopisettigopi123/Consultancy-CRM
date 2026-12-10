@@ -1,6 +1,11 @@
 const AppError = require('../../utils/AppError');
 const ResumePromptTemplate = require('../../models/ResumePromptTemplate');
-const { normalizeCompany } = require('../../utils/companyScope');
+const {
+    requireSingleCompanyScope,
+    scopeCompanyCode,
+    scopeCompanyId,
+    withCompany,
+} = require('../../utils/companyScope');
 const {
     DEFAULT_RESUME_PROMPT_TEMPLATE,
     RESUME_STUDIO_SECTIONS,
@@ -19,12 +24,14 @@ const booleanFields = [
 ];
 
 const requireCompany = (company) => {
-    const normalized = normalizeCompany(company);
-    if (!normalized) {
+    const normalized = scopeCompanyCode(company);
+    if (!normalized || normalized === 'ALL') {
         throw new AppError('Select a single active company to use resume prompt templates.', 400, {}, 'COMPANY_CONTEXT_REQUIRED');
     }
     return normalized;
 };
+
+const requireCompanyScope = (company) => requireSingleCompanyScope(company);
 
 const normalizeTemplatePayload = (payload, { partial = false } = {}) => {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
@@ -118,7 +125,7 @@ const toPublicTemplate = (template, { includeInstructions = true } = {}) => ({
 
 const listActiveTemplates = async (company) => {
     const activeCompany = requireCompany(company);
-    const templates = await ResumePromptTemplate.find({ company: activeCompany, isActive: true })
+    const templates = await ResumePromptTemplate.find(withCompany({ isActive: true }, company))
         .sort({ name: 1 })
         .lean();
     return templates.map((template) => toPublicTemplate(template, { includeInstructions: false }));
@@ -126,7 +133,7 @@ const listActiveTemplates = async (company) => {
 
 const listManagedTemplates = async (company) => {
     const activeCompany = requireCompany(company);
-    const templates = await ResumePromptTemplate.find({ company: activeCompany })
+    const templates = await ResumePromptTemplate.find(withCompany({}, company))
         .sort({ updatedAt: -1 })
         .lean();
     return templates.map(toPublicTemplate);
@@ -137,11 +144,10 @@ const getTemplateForGeneration = async (templateId, company) => {
     if (!templateId) {
         return { ...DEFAULT_RESUME_PROMPT_TEMPLATE, _id: null };
     }
-    const template = await ResumePromptTemplate.findOne({
+    const template = await ResumePromptTemplate.findOne(withCompany({
         _id: templateId,
-        company: activeCompany,
         isActive: true,
-    }).lean();
+    }, company)).lean();
     if (!template) {
         throw new AppError('Selected prompt template is unavailable for the active company.', 404, {}, 'TEMPLATE_NOT_FOUND');
     }
@@ -149,10 +155,13 @@ const getTemplateForGeneration = async (templateId, company) => {
 };
 
 const createTemplate = async ({ payload, company, userId }) => {
-    const activeCompany = requireCompany(company);
+    const activeScope = requireCompanyScope(company);
+    const activeCompany = scopeCompanyCode(activeScope);
+    const companyId = scopeCompanyId(activeScope);
     const template = await ResumePromptTemplate.create({
         ...normalizeTemplatePayload(payload),
         company: activeCompany,
+        ...(companyId ? { companyId } : {}),
         createdBy: userId,
         updatedBy: userId,
     });
@@ -160,14 +169,17 @@ const createTemplate = async ({ payload, company, userId }) => {
 };
 
 const updateTemplate = async ({ templateId, payload, company, userId }) => {
-    const activeCompany = requireCompany(company);
-    const template = await ResumePromptTemplate.findOne({ _id: templateId, company: activeCompany });
+    const activeScope = requireCompanyScope(company);
+    const activeCompany = scopeCompanyCode(activeScope);
+    const companyId = scopeCompanyId(activeScope);
+    const template = await ResumePromptTemplate.findOne(withCompany({ _id: templateId }, activeScope));
     if (!template) {
         throw new AppError('Prompt template not found for the active company.', 404, {}, 'TEMPLATE_NOT_FOUND');
     }
     template.set({
         ...normalizeTemplatePayload(payload, { partial: true }),
         updatedBy: userId,
+        ...(companyId ? { companyId } : {}),
     });
     await template.save();
     return toPublicTemplate(template.toObject());
@@ -181,4 +193,5 @@ module.exports = {
     updateTemplate,
     normalizeTemplatePayload,
     requireCompany,
+    requireCompanyScope,
 };

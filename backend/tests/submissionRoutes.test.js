@@ -80,6 +80,6 @@ test('submission routes preserve validation errors and create response contract 
             candidate: '507f1f77bcf86cd799439012',
         },
     });
-    assert.equal(received.company, 'ALICE');
+    assert.equal(received.company.companyCode, 'ALICE');
     assert.equal(received.body.company, 'BNS');
 });

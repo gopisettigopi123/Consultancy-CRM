@@ -3,8 +3,10 @@ import { createEmployee, deleteEmployee, getEmployees, updateEmployee } from '..
 import { EMPTY_EMPLOYEE_FORM } from '../constants';
 import { useDeleteConfirmation } from '../../../context/DeleteConfirmationContext';
 import useInlineEdit from '../../../hooks/useInlineEdit';
+import { useCompany } from '../../../context/CompanyContext';
 
 const useEmployees = () => {
+  const { activeCompany } = useCompany();
   const { requestDelete } = useDeleteConfirmation();
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -46,7 +48,7 @@ const useEmployees = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeCompany]);
 
   useEffect(() => {
     fetchEmployees();

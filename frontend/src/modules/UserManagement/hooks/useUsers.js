@@ -10,8 +10,10 @@ import { EMPTY_NEW_USER } from '../constants';
 import { useDeleteConfirmation } from '../../../context/DeleteConfirmationContext';
 import { useNotifications } from '../../../context/NotificationContext';
 import useInlineEdit from '../../../hooks/useInlineEdit';
+import { useCompany } from '../../../context/CompanyContext';
 
 const useUsers = (currentUser) => {
+  const { activeCompany } = useCompany();
   const { requestDelete } = useDeleteConfirmation();
   const { notify } = useNotifications();
   const [users, setUsers] = useState([]);
@@ -46,7 +48,7 @@ const useUsers = (currentUser) => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeCompany]);
 
   useEffect(() => {
     fetchData();

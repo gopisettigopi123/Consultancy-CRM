@@ -9,6 +9,11 @@ const resumePromptTemplateSchema = new mongoose.Schema({
         required: true,
         index: true,
     },
+    companyId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Company',
+        index: true,
+    },
     name: {
         type: String,
         required: true,
@@ -71,5 +76,6 @@ const resumePromptTemplateSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 resumePromptTemplateSchema.index({ company: 1, isActive: 1, name: 1 });
+resumePromptTemplateSchema.index({ companyId: 1, isActive: 1, name: 1 });
 
 module.exports = mongoose.model('ResumePromptTemplate', resumePromptTemplateSchema);

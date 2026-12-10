@@ -36,7 +36,7 @@ const useJobRequirements = (activeCompany) => {
     } finally {
       setLoading(false);
     }
-  }, [filterStatus, search]);
+  }, [filterStatus, search, activeCompany]);
 
   useEffect(() => {
     fetchAll();

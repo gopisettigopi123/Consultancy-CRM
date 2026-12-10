@@ -6,7 +6,11 @@ const Marketing = require('../../models/Marketing');
 const Mock = require('../../models/MockInterview');
 const User = require('../../models/User');
 const Role = require('../../models/Role');
-const { withCompany, companyMatchStage } = require('../../utils/companyScope');
+const {
+    withCompany,
+    companyMatchStage,
+    normalizeCompanyScope,
+} = require('../../utils/companyScope');
 
 const measuredQuery = async (name, operation) => {
     const startedAt = process.hrtime.bigint();
@@ -97,6 +101,20 @@ const getStats = async (company) => {
         { $limit: 8 }
     );
 
+    const normalizedScope = normalizeCompanyScope(company);
+    let userFilter = {};
+    if (normalizedScope?.mode === 'all') {
+        const clauses = [];
+        if (normalizedScope.companyIds.length) clauses.push({ allowedCompanyIds: { $in: normalizedScope.companyIds } });
+        if (normalizedScope.companyCodes.length) clauses.push({ allowedCompanies: { $in: normalizedScope.companyCodes } });
+        if (clauses.length) userFilter = { $or: clauses };
+        else userFilter = { _id: null };
+    } else if (normalizedScope?.companyId) {
+        userFilter = { allowedCompanyIds: normalizedScope.companyId };
+    } else if (normalizedScope?.companyCode) {
+        userFilter = { allowedCompanies: normalizedScope.companyCode };
+    }
+
     const [
         submissionResult,
         mockResult,
@@ -117,9 +135,7 @@ const getStats = async (company) => {
         measuredQuery('marketing count', () => Marketing.countDocuments(withCompany({}, company))),
         measuredQuery('vendor count', () => Vendor.countDocuments(withCompany({}, company))),
         measuredQuery('technology breakdown', () => Candidate.aggregate(techPipeline)),
-        measuredQuery('user count', () => User.countDocuments(
-            company && company !== 'ALL' ? { allowedCompanies: company } : {}
-        )),
+        measuredQuery('user count', () => User.countDocuments(userFilter)),
         measuredQuery('role count', () => Role.countDocuments()),
     ]);
 

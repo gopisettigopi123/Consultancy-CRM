@@ -31,11 +31,18 @@ const submissionSchema = new mongoose.Schema({
         type: String,
         enum: ['BNS', 'CQ', 'TB', 'ALICE'],
     },
+    companyId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Company',
+        index: true,
+    },
 }, {
     timestamps: true,
 });
 
 submissionSchema.index({ company: 1, status: 1 });
+submissionSchema.index({ companyId: 1, status: 1, submissionDate: -1 });
 submissionSchema.index({ company: 1, submissionDate: -1 });
+submissionSchema.index({ companyId: 1, submissionDate: -1 });
 
 module.exports = mongoose.model('Submission', submissionSchema);

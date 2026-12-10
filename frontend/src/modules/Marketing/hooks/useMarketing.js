@@ -3,8 +3,10 @@ import moment from 'moment';
 import { getAllMarketing, getCandidates, createMarketing, updateMarketing } from '../../../services/api';
 import { DEFAULT_MARKETING_FORM } from '../constants';
 import useInlineEdit from '../../../hooks/useInlineEdit';
+import { useCompany } from '../../../context/CompanyContext';
 
 const useMarketing = () => {
+  const { activeCompany } = useCompany();
   const [records, setRecords] = useState([]);
   const [candidates, setCandidates] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -52,7 +54,7 @@ const useMarketing = () => {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [activeCompany]);
 
   const openAdd = () => {
     setEditing(null);

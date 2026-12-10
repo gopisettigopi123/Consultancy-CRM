@@ -30,10 +30,16 @@ const mockInterviewSchema = new mongoose.Schema({
         type: String,
         enum: ['BNS', 'CQ', 'TB', 'ALICE'],
     },
+    companyId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Company',
+        index: true,
+    },
 }, {
     timestamps: true,
 });
 
 mockInterviewSchema.index({ company: 1, status: 1 });
+mockInterviewSchema.index({ companyId: 1, status: 1 });
 
 module.exports = mongoose.model('MockInterview', mockInterviewSchema);

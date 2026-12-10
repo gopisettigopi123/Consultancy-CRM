@@ -100,3 +100,17 @@ test('forced duplicate submission only accepts permitted fields and uses active 
     assert.equal(candidateFilter.$and[1].company, 'ALICE');
     assert.equal(vendorFilter.$and[1].company, 'ALICE');
 });
+
+test('submission updates reject cross-company relationship replacements', async (t) => {
+    let updateCalled = false;
+    replace(t, Candidate, 'findOne', () => existsQuery(null));
+    replace(t, Submission, 'findOneAndUpdate', async () => {
+        updateCalled = true;
+    });
+
+    await assert.rejects(
+        submissionService.update('submission-id', { candidate: 'candidate-id' }, 'ALICE'),
+        (error) => error.statusCode === 400 && error.message.includes('Candidate'),
+    );
+    assert.equal(updateCalled, false);
+});

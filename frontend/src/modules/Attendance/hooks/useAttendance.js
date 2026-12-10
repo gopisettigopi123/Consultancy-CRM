@@ -7,8 +7,10 @@ import {
 } from '../../../services/api';
 import { EMPTY_ATTENDANCE_FORM } from '../constants';
 import { useDeleteConfirmation } from '../../../context/DeleteConfirmationContext';
+import { useCompany } from '../../../context/CompanyContext';
 
 const useAttendance = () => {
+  const { activeCompany } = useCompany();
   const { requestDelete } = useDeleteConfirmation();
   const [records, setRecords] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -21,15 +23,23 @@ const useAttendance = () => {
   const fetchAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [attendanceResponse, employeeResponse] = await Promise.all([getAttendance(), getEmployees()]);
-      if (attendanceResponse.data?.success) setRecords(attendanceResponse.data.data || []);
-      if (employeeResponse.data?.success) setEmployees(employeeResponse.data.data || []);
+      const results = await Promise.allSettled([getAttendance(), getEmployees()]);
+      const attendanceResponse = results[0].status === 'fulfilled' ? results[0].value : null;
+      const employeeResponse = results[1].status === 'fulfilled' ? results[1].value : null;
+      if (Array.isArray(attendanceResponse?.data?.data)) {
+        setRecords(attendanceResponse.data.data.map((record) => ({
+          ...record,
+          employeeName: record.employeeName || record.employee_name || record.employee?.name || record.employee?.fullName || 'Unknown employee',
+        })));
+      }
+      if (Array.isArray(employeeResponse?.data?.data)) setEmployees(employeeResponse.data.data);
+      if (!attendanceResponse) throw results[0].reason;
     } catch (requestError) {
       console.error('Failed to load attendance:', requestError);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeCompany]);
 
   useEffect(() => {
     fetchAll();

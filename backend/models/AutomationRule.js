@@ -14,6 +14,17 @@ const automationRuleSchema = new mongoose.Schema({
         type: String,
         default: 'ALL',
     },
+    companyId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Company',
+        default: null,
+        index: true,
+    },
+    scope: {
+        type: String,
+        enum: ['global', 'company'],
+        default: 'global',
+    },
     trigger: {
         type: String,
         required: true,
@@ -46,5 +57,7 @@ const automationRuleSchema = new mongoose.Schema({
 }, {
     timestamps: true,
 });
+
+automationRuleSchema.index({ scope: 1, companyId: 1, enabled: 1 });
 
 module.exports = mongoose.model('AutomationRule', automationRuleSchema);

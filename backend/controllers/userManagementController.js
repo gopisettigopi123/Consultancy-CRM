@@ -33,11 +33,11 @@ exports.deleteRole = asyncHandler(async (req, res) => {
 });
 
 exports.getUsers = asyncHandler(async (req, res) => {
-    sendData(res, await userManagementService.listUsers(req.user, req.company));
+    sendData(res, await userManagementService.listUsers(req.user, req.companyScope));
 });
 
 exports.createUser = asyncHandler(async (req, res) => {
-    sendData(res, await userManagementService.createUser(req.body, req.user, req.company), 201);
+    sendData(res, await userManagementService.createUser(req.body, req.user, req.companyScope), 201);
 });
 
 exports.updateUserRole = asyncHandler(async (req, res) => {
@@ -46,11 +46,11 @@ exports.updateUserRole = asyncHandler(async (req, res) => {
         req.body.role,
         req.body.allowedCompanies,
         req.user,
-        req.company
+        req.companyScope
     ));
 });
 
 exports.deleteUser = asyncHandler(async (req, res) => {
-    await userManagementService.deleteUser(req.params.id, req.user._id, req.user, req.company);
+    await userManagementService.deleteUser(req.params.id, req.user._id, req.user, req.companyScope);
     sendData(res, {});
 });

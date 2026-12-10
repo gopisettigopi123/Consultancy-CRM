@@ -1,6 +1,6 @@
 const express = require('express');
 const {
-    getPayments, createPayment, updatePayment, deletePayment,
+    getPayments, getPaymentEmployees, createPayment, updatePayment, deletePayment,
 } = require('../controllers/paymentController');
 const { protect } = require('../middlewares/authMiddleware');
 const { allowAccess } = require('../middlewares/permissionMiddleware');
@@ -18,21 +18,21 @@ const manageFinance = allowAccess({
 });
 
 router.use(protect);
+router.get('/employees', viewFinance, getPaymentEmployees);
 router.route('/')
     .get(viewFinance, getPayments)
     .post(manageFinance, validateBody({
-        allowed: ['candidate', 'company', 'amount', 'dueDate', 'status'],
-        required: ['candidate', 'company', 'amount', 'dueDate'],
-        numbers: ['amount'],
-        objectIds: ['candidate'],
-        enums: { status: ['Upcoming', 'Paid', 'Overdue'] },
+        allowed: ['candidate', 'employee', 'company', 'amount', 'dueDate', 'status', 'paymentId', 'month', 'basicSalary', 'allowances', 'deductions', 'netAmount', 'paymentMode', 'transactionReference', 'notes', 'paidDate'],
+        numbers: ['amount', 'basicSalary', 'allowances', 'deductions', 'netAmount'],
+        objectIds: ['candidate', 'employee'],
+        enums: { status: ['Upcoming', 'Paid', 'Overdue', 'Processing', 'On Hold'] },
     }), createPayment);
 router.route('/:id')
     .put(manageFinance, validateObjectIdParams('id'), validateBody({
-        allowed: ['candidate', 'company', 'amount', 'dueDate', 'status'],
-        numbers: ['amount'],
-        objectIds: ['candidate'],
-        enums: { status: ['Upcoming', 'Paid', 'Overdue'] },
+        allowed: ['candidate', 'employee', 'company', 'amount', 'dueDate', 'status', 'paymentId', 'month', 'basicSalary', 'allowances', 'deductions', 'netAmount', 'paymentMode', 'transactionReference', 'notes', 'paidDate'],
+        numbers: ['amount', 'basicSalary', 'allowances', 'deductions', 'netAmount'],
+        objectIds: ['candidate', 'employee'],
+        enums: { status: ['Upcoming', 'Paid', 'Overdue', 'Processing', 'On Hold'] },
     }), updatePayment)
     .delete(manageFinance, validateObjectIdParams('id'), deletePayment);
 

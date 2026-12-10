@@ -75,6 +75,14 @@ const create = async (body, company) => {
 const update = async (id, body, company) => {
     const payload = assignCompany(pick(body, FIELDS), company);
     if (payload.rate !== undefined && payload.rate !== '') payload.rate = Number(payload.rate);
+    if (payload.candidate) {
+        const candidate = await Candidate.findOne(withCompany({ _id: payload.candidate }, company)).select('_id').lean();
+        if (!candidate) throw new AppError('Candidate does not belong to the active company', 400);
+    }
+    if (payload.vendor) {
+        const vendor = await Vendor.findOne(withCompany({ _id: payload.vendor }, company)).select('_id').lean();
+        if (!vendor) throw new AppError('Vendor does not belong to the active company', 400);
+    }
     const data = await Submission.findOneAndUpdate(withCompany({ _id: id }, company), payload, { new: true, runValidators: true });
     if (!data) throw new AppError('Submission not found', 404);
     return data;

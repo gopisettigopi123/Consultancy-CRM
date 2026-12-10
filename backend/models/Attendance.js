@@ -40,8 +40,16 @@ const attendanceSchema = new mongoose.Schema({
         type: String,
         enum: ['BNS', 'CQ', 'TB', 'ALICE'],
     },
+    companyId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Company',
+        index: true,
+    },
 }, {
     timestamps: true,
 });
+
+attendanceSchema.index({ companyId: 1, employee: 1, date: 1 });
+attendanceSchema.index({ companyId: 1, date: -1, createdAt: -1 });
 
 module.exports = mongoose.model('Attendance', attendanceSchema);

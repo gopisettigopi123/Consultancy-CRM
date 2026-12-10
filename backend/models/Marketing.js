@@ -34,10 +34,16 @@ const marketingSchema = new mongoose.Schema({
         type: String,
         enum: ['BNS', 'CQ', 'TB', 'ALICE'],
     },
+    companyId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Company',
+        index: true,
+    },
 }, {
     timestamps: true,
 });
 
 marketingSchema.index({ company: 1, candidate: 1 });
+marketingSchema.index({ companyId: 1, candidate: 1 });
 
 module.exports = mongoose.model('Marketing', marketingSchema);

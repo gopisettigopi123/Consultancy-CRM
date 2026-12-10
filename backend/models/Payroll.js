@@ -4,7 +4,6 @@ const payrollSchema = new mongoose.Schema({
     paymentId: {
         type: String,
         required: true,
-        unique: true,
         trim: true,
     },
     employee: {
@@ -43,8 +42,16 @@ const payrollSchema = new mongoose.Schema({
         type: String,
         enum: ['BNS', 'CQ', 'TB', 'ALICE'],
     },
+    companyId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Company',
+        index: true,
+    },
 }, {
     timestamps: true,
 });
+
+payrollSchema.index({ companyId: 1, paymentId: 1 }, { unique: true });
+payrollSchema.index({ companyId: 1, employee: 1, month: 1 });
 
 module.exports = mongoose.model('Payroll', payrollSchema);

@@ -16,15 +16,15 @@ export const CompanyProvider = ({ children }) => {
   const companies = useMemo(() => (
     isOrganizationAdmin
       ? ['ALL', ...COMPANIES]
-      : allowedCompanies.length === 1 && COMPANIES.includes(allowedCompanies[0])
-        ? allowedCompanies
+      : allowedCompanies.length && allowedCompanies.every((company) => COMPANIES.includes(company))
+        ? ['ALL', ...allowedCompanies]
         : []
   ), [isOrganizationAdmin, allowedCompanies]);
 
   useEffect(() => {
     if (!user) return;
-    if (!isOrganizationAdmin && companies.length === 1 && activeCompany !== companies[0]) {
-      setActiveCompany(companies[0]);
+    if (!isOrganizationAdmin && companies.length && !companies.includes(activeCompany)) {
+      setActiveCompany(allowedCompanies[0] || '');
     } else if (isOrganizationAdmin && !['ALL' , ...COMPANIES].includes(activeCompany)) {
       setActiveCompany(COMPANIES[0]);
     } else if (!isOrganizationAdmin && companies.length === 0 && activeCompany) {

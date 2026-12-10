@@ -7,7 +7,7 @@ const { withCompany, assignCompany } = require('../../utils/companyScope');
 const FIELDS = ['employee', 'employeeName', 'date', 'checkIn', 'checkOut', 'duration', 'status', 'notes', 'company'];
 
 const list = async (company) => {
-    return Attendance.find(withCompany({}, company)).sort({ date: -1, createdAt: -1 });
+    return Attendance.find(withCompany({}, company)).populate('employee', 'name employeeId department').sort({ date: -1, createdAt: -1 });
 };
 
 const create = async (body, company) => {

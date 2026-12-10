@@ -1,104 +1,24 @@
-import { useCallback, useEffect, useState } from 'react';
-import { createCandidatePayment, getCandidatePayments, getCandidates } from '../api';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createCandidatePayment, getCandidatePayments, getPaymentEmployees } from '../api';
 import { EMPTY_PAYMENT_FORM } from '../constants';
+import { useCompany } from '../../../context/CompanyContext';
 
 const useAccountPayments = () => {
-  const [candidatePayments, setCandidatePayments] = useState([]);
-  const [candidates, setCandidates] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [showModal, setShowModal] = useState(false);
-  const [form, setForm] = useState(EMPTY_PAYMENT_FORM);
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState('');
-
-  const fetchPayments = useCallback(async () => {
-    try {
-      const response = await getCandidatePayments();
-      if (response.data?.success) {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const formatted = response.data.data.map((payment) => {
-          const dueDate = new Date(payment.dueDate);
-          dueDate.setHours(0, 0, 0, 0);
-          const diffDays = Math.ceil((dueDate - today) / (1000 * 60 * 60 * 24));
-          let timelineStatus = payment.status;
-          if (payment.status !== 'Paid') {
-            if (diffDays < 0) timelineStatus = 'Overdue';
-            else if (diffDays <= 2) timelineStatus = 'Due in 2 Days';
-            else if (diffDays <= 7) timelineStatus = 'Next Week';
-            else timelineStatus = 'Upcoming';
-          }
-          return {
-            id: payment._id,
-            candidate: payment.candidate?.fullName || 'Unknown',
-            company: payment.company,
-            amount: `₹${Number(payment.amount).toLocaleString()}`,
-            dueDate: payment.dueDate.split('T')[0],
-            status: timelineStatus,
-            rawStatus: payment.status,
-          };
-        });
-        setCandidatePayments(formatted);
-      }
-    } catch (error) {
-      console.error('Failed to fetch payments', error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchPayments();
-    getCandidates()
-      .then((response) => {
-        if (response.data?.success) setCandidates(response.data.data || []);
-      })
-      .catch(() => {});
-  }, [fetchPayments]);
-
-  const handleOpenModal = () => {
-    setForm(EMPTY_PAYMENT_FORM);
-    setFormError('');
-    setShowModal(true);
-  };
-
-  const handleChange = (event) => {
-    setForm((previous) => ({ ...previous, [event.target.name]: event.target.value }));
-  };
-
-  const handleSave = async (event) => {
-    event.preventDefault();
-    if (!form.candidate || !form.company || !form.amount || !form.dueDate) {
-      setFormError('All fields are required.');
-      return;
-    }
-    setSaving(true);
-    setFormError('');
-    try {
-      await createCandidatePayment({ ...form, amount: Number(form.amount) });
-      setShowModal(false);
-      setLoading(true);
-      await fetchPayments();
-    } catch (error) {
-      setFormError(error.response?.data?.error || 'Failed to save record.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return {
-    candidatePayments,
-    candidates,
-    loading,
-    showModal,
-    setShowModal,
-    form,
-    handleChange,
-    saving,
-    formError,
-    handleOpenModal,
-    handleSave,
-  };
+  const { activeCompany } = useCompany();
+  const [payments, setPayments] = useState([]); const [employees, setEmployees] = useState([]); const [filters, setFilters] = useState({ search: '', month: '' });
+  const [loading, setLoading] = useState(true); const [showModal, setShowModal] = useState(false); const [form, setForm] = useState(EMPTY_PAYMENT_FORM); const [saving, setSaving] = useState(false); const [formError, setFormError] = useState(''); const [loadError, setLoadError] = useState('');
+  const fetchAll = useCallback(async () => { setLoading(true); setLoadError(''); try { const [paymentResponse, employeeResponse] = await Promise.all([getCandidatePayments(), getPaymentEmployees()]); const paymentData = Array.isArray(paymentResponse.data?.data) ? paymentResponse.data.data : []; const employeeData = Array.isArray(employeeResponse.data?.data) ? employeeResponse.data.data : []; if (paymentResponse.data?.success) setPayments(paymentData); if (employeeResponse.data?.success) setEmployees(employeeData); if (!paymentResponse.data?.success || !employeeResponse.data?.success) setLoadError('Finance API returned an unsuccessful response.'); } catch (error) { console.error('Failed to fetch employee payments', error); setLoadError(error.response?.data?.error || 'Unable to load employee payments.'); } finally { setLoading(false); } }, [activeCompany]);
+  useEffect(() => { fetchAll(); }, [fetchAll]);
+  const employeePayments = useMemo(() => payments.filter((payment) => payment.employee).map((payment) => {
+    const employeeName = typeof payment.employeeName === 'string'
+      ? payment.employeeName
+      : payment.employeeName?.name || payment.employee?.name || payment.employee?.fullName || 'Unknown';
+    const employee = typeof payment.employee === 'object' ? payment.employee : (typeof payment.employeeName === 'object' ? payment.employeeName : {});
+    return { ...payment, employeeName, employeeId: employee.employeeId || '', department: employee.department || '' };
+  }).filter((payment) => (!filters.month || payment.month === filters.month) && (!filters.search || `${payment.employeeName} ${payment.employeeId}`.toLowerCase().includes(filters.search.toLowerCase()))), [payments, filters]);
+  const handleOpenModal = () => { setForm({ ...EMPTY_PAYMENT_FORM, paymentId: `PAY-${Date.now().toString().slice(-6)}` }); setFormError(''); setShowModal(true); };
+  const handleChange = (event) => setForm((previous) => ({ ...previous, [event.target.name]: event.target.value }));
+  const handleSave = async (event) => { event.preventDefault(); if (!form.employee || !form.month || form.basicSalary === '') { setFormError('Select an employee, month, and basic salary.'); return; } setSaving(true); setFormError(''); try { await createCandidatePayment({ ...form, amount: Number(form.basicSalary) + Number(form.allowances || 0) - Number(form.deductions || 0) }); setShowModal(false); await fetchAll(); } catch (error) { setFormError(error.response?.data?.error || 'Failed to save payment.'); } finally { setSaving(false); } };
+  return { payments: employeePayments, employees, filters, setFilters, loading, loadError, showModal, setShowModal, form, handleChange, saving, formError, handleOpenModal, handleSave };
 };
-
 export default useAccountPayments;

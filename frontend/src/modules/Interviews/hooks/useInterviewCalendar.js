@@ -34,7 +34,7 @@ const useInterviewCalendar = (activeCompany) => {
     } finally {
       setLoading(false);
     }
-  }, [filterStatus]);
+  }, [filterStatus, activeCompany]);
 
   useEffect(() => {
     fetchAll();

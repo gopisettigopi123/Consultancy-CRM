@@ -1,4 +1,4 @@
-const { normalizeCompany } = require('../utils/companyScope');
+const { normalizeCompany, normalizeCompanyScope } = require('../utils/companyScope');
 const AppError = require('../utils/AppError');
 
 const companyMiddleware = (req, res, next) => {
@@ -13,6 +13,7 @@ const companyMiddleware = (req, res, next) => {
             return next(new AppError('Invalid company context', 400, {}, 'INVALID_COMPANY'));
         }
     }
+    req.companyScope = normalizeCompanyScope(req.company);
     next();
 };
 

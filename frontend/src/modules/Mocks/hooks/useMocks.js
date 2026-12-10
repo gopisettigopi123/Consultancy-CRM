@@ -3,8 +3,10 @@ import moment from 'moment';
 import { getAllMocks, getCandidates, createMock, updateMock } from '../../../services/api';
 import { DEFAULT_MOCK_FORM } from '../constants';
 import useInlineEdit from '../../../hooks/useInlineEdit';
+import { useCompany } from '../../../context/CompanyContext';
 
 const useMocks = () => {
+  const { activeCompany } = useCompany();
   const [records, setRecords] = useState([]);
   const [candidates, setCandidates] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -53,7 +55,7 @@ const useMocks = () => {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [activeCompany]);
 
   const openAdd = () => {
     setEditing(null);

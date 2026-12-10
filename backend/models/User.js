@@ -28,11 +28,17 @@ const userSchema = new mongoose.Schema({
         type: String,
         enum: ['BNS', 'CQ', 'TB', 'ALICE'],
     }],
+    allowedCompanyIds: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Company',
+    }],
     resetPasswordOTP: String,
     resetPasswordExpires: Date,
 }, {
     timestamps: true,
 });
+
+userSchema.index({ allowedCompanyIds: 1 });
 
 // Hash password before saving
 userSchema.pre('save', async function () {

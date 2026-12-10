@@ -9,8 +9,10 @@ import {
 import { copyToClipboard } from '../../../utils/clipboard';
 import { EMPTY_CANDIDATE_FORM } from '../constants';
 import { useDeleteConfirmation } from '../../../context/DeleteConfirmationContext';
+import { useCompany } from '../../../context/CompanyContext';
 
 const useCandidates = () => {
+  const { activeCompany } = useCompany();
   const { requestDelete } = useDeleteConfirmation();
   const [candidates, setCandidates] = useState([]);
   const [total, setTotal] = useState(0);
@@ -48,7 +50,7 @@ const useCandidates = () => {
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearch, filterTech, page]);
+  }, [debouncedSearch, filterTech, page, activeCompany]);
 
   useEffect(() => {
     fetchData();

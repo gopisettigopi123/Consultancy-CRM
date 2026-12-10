@@ -52,7 +52,11 @@ const create = async (body, company, file, userId) => {
     const payload = buildPayload(body, company, file);
     requireFields(payload, ['fullName', 'email', 'phoneNumber', 'technology', 'experience']);
     const candidate = await Candidate.create(payload);
-    await recordActivity(userId, 'CREATED_CANDIDATE', `Created candidate: ${candidate.fullName}`);
+    if (company && typeof company === 'object') {
+        await recordActivity(userId, 'CREATED_CANDIDATE', `Created candidate: ${candidate.fullName}`, company);
+    } else {
+        await recordActivity(userId, 'CREATED_CANDIDATE', `Created candidate: ${candidate.fullName}`);
+    }
     return candidate;
 };
 
@@ -61,14 +65,22 @@ const update = async (id, body, company, file, userId) => {
     if (!file) delete payload.resumeUrl;
     const candidate = await Candidate.findOneAndUpdate(withCompany({ _id: id }, company), payload, { new: true, runValidators: true });
     if (!candidate) throw new AppError('Candidate not found', 404);
-    await recordActivity(userId, 'UPDATED_CANDIDATE', `Updated candidate: ${candidate.fullName}`);
+    if (company && typeof company === 'object') {
+        await recordActivity(userId, 'UPDATED_CANDIDATE', `Updated candidate: ${candidate.fullName}`, company);
+    } else {
+        await recordActivity(userId, 'UPDATED_CANDIDATE', `Updated candidate: ${candidate.fullName}`);
+    }
     return candidate;
 };
 
 const remove = async (id, userId, company) => {
     const candidate = await Candidate.findOneAndDelete(withCompany({ _id: id }, company));
     if (!candidate) throw new AppError('Candidate not found', 404);
-    await recordActivity(userId, 'DELETED_CANDIDATE', `Deleted candidate: ${candidate.fullName}`);
+    if (company && typeof company === 'object') {
+        await recordActivity(userId, 'DELETED_CANDIDATE', `Deleted candidate: ${candidate.fullName}`, company);
+    } else {
+        await recordActivity(userId, 'DELETED_CANDIDATE', `Deleted candidate: ${candidate.fullName}`);
+    }
 };
 
 const exportCsv = async (company) => {

@@ -3,7 +3,6 @@ const mongoose = require('mongoose');
 const jobRequirementSchema = new mongoose.Schema({
     requirementCode: {
         type: String,
-        unique: true,
         trim: true,
     },
     jobTitle: {
@@ -30,6 +29,11 @@ const jobRequirementSchema = new mongoose.Schema({
         type: String,
         enum: ['BNS', 'CQ', 'TB', 'ALICE'],
         default: 'BNS',
+    },
+    companyId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Company',
+        index: true,
     },
     experienceRequired: {
         type: String,
@@ -88,9 +92,13 @@ const jobRequirementSchema = new mongoose.Schema({
     timestamps: true,
 });
 
+jobRequirementSchema.index({ companyId: 1, status: 1, createdAt: -1 });
+jobRequirementSchema.index({ companyId: 1, requirementCode: 1 }, { unique: true });
+
 jobRequirementSchema.pre('save', async function () {
     if (!this.requirementCode) {
-        const count = await mongoose.model('JobRequirement').countDocuments();
+        const scope = this.companyId ? { companyId: this.companyId } : { company: this.company };
+        const count = await mongoose.model('JobRequirement').countDocuments(scope);
         this.requirementCode = `REQ-${1001 + count}`;
     }
 });

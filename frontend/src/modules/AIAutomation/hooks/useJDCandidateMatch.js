@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { matchJDCandidates } from '../api';
 import { getRequirements } from '../../JobRequirements/api';
+import { useCompany } from '../../../context/CompanyContext';
 
 const useJDCandidateMatch = () => {
+  const { activeCompany } = useCompany();
   const [requirements, setRequirements] = useState([]);
   const [requirementId, setRequirementId] = useState('');
   const [mandatorySkills, setMandatorySkills] = useState('');
@@ -18,7 +20,7 @@ const useJDCandidateMatch = () => {
         if (data?.success) setRequirements(data.data || []);
       })
       .catch(() => {});
-  }, []);
+  }, [activeCompany]);
 
   const handleMatch = async (event) => {
     event.preventDefault();
