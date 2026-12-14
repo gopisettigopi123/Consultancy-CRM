@@ -4,6 +4,34 @@ const Company = require('../models/Company');
 const AppError = require('../utils/AppError');
 const { COMPANIES, normalizeCompany } = require('../utils/companyScope');
 
+// Company assignments change rarely, but protect() runs for every API request.
+// A short TTL both avoids repeated round trips to a remote MongoDB cluster and
+// still picks up administrative changes quickly.
+const COMPANY_CACHE_TTL_MS = 30_000;
+let activeCompaniesCache = null;
+let activeCompaniesCacheExpiresAt = 0;
+let activeCompaniesCachePromise = null;
+
+const getActiveCompanies = async () => {
+    if (activeCompaniesCache && Date.now() < activeCompaniesCacheExpiresAt) {
+        return activeCompaniesCache;
+    }
+    if (!activeCompaniesCachePromise) {
+        activeCompaniesCachePromise = Company.find({ isActive: true })
+            .select('_id code')
+            .lean()
+            .then((companies) => {
+                activeCompaniesCache = companies;
+                activeCompaniesCacheExpiresAt = Date.now() + COMPANY_CACHE_TTL_MS;
+                return companies;
+            })
+            .finally(() => {
+                activeCompaniesCachePromise = null;
+            });
+    }
+    return activeCompaniesCachePromise;
+};
+
 const validateCompanyAccess = (req) => {
     const roleName = req.user?.role?.name || req.user?.role;
     const allowedCompanies = req.user?.allowedCompanies;
@@ -36,7 +64,7 @@ const validateCompanyWriteContext = (req) => {
 };
 
 const getOrganizationCompanySet = async () => {
-    const companies = await Company.find({ isActive: true }).select('_id code').lean();
+    const companies = await getActiveCompanies();
     if (companies.length) {
         return {
             companyIds: companies.map((company) => company._id),
@@ -50,15 +78,15 @@ const getOrganizationCompanySet = async () => {
 };
 
 const getUserCompanySet = async (user) => {
+    const activeCompanies = await getActiveCompanies();
     const allowedCompanyIds = Array.isArray(user.allowedCompanyIds) ? user.allowedCompanyIds : [];
     const allowedCompanies = Array.isArray(user.allowedCompanies) ? user.allowedCompanies : [];
     const requestedIds = allowedCompanyIds.filter(Boolean);
     const requestedCodes = allowedCompanies.map(normalizeCompany).filter(Boolean);
 
     if (requestedIds.length) {
-        const companies = await Company.find({ _id: { $in: requestedIds }, isActive: true })
-            .select('_id code')
-            .lean();
+        const requestedIdStrings = new Set(requestedIds.map(String));
+        const companies = activeCompanies.filter((company) => requestedIdStrings.has(String(company._id)));
         if (companies.length) {
             return {
                 companyIds: companies.map((company) => company._id),
@@ -68,9 +96,8 @@ const getUserCompanySet = async (user) => {
     }
 
     if (requestedCodes.length) {
-        const companies = await Company.find({ code: { $in: requestedCodes }, isActive: true })
-            .select('_id code')
-            .lean();
+        const requestedCodeSet = new Set(requestedCodes);
+        const companies = activeCompanies.filter((company) => requestedCodeSet.has(company.code));
         return {
             companyIds: companies.map((company) => company._id),
             companyCodes: companies.length

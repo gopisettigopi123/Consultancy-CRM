@@ -41,7 +41,9 @@ const register = async ({ name, email, password }) => {
 
     const user = await User.create({ name, email, password, role: defaultRole._id });
     const populatedUser = await User.findById(user._id).populate(populateRole);
-    await recordActivity(populatedUser._id, 'User Registered', `Registered account ${populatedUser.email}`);
+    // Audit logging must not delay the authentication response, especially when
+    // the database is remote or briefly waking up after deployment.
+    void recordActivity(populatedUser._id, 'User Registered', `Registered account ${populatedUser.email}`);
     return publicUser(populatedUser, generateToken(populatedUser._id));
 };
 
@@ -50,7 +52,8 @@ const login = async ({ email, password }) => {
     if (!user || !(await user.matchPassword(password))) {
         throw new AppError('Invalid email or password', 401);
     }
-    await recordActivity(user._id, 'Login Success', `Logged in as ${user.email}`);
+    // Do not make a successful login wait for a non-critical audit write.
+    void recordActivity(user._id, 'Login Success', `Logged in as ${user.email}`);
     return publicUser(user, generateToken(user._id));
 };
 

@@ -24,7 +24,13 @@ export const AuthProvider = ({ children }) => {
           await logout();
         } else {
           const stored = JSON.parse(localStorage.getItem('crm_user') || '{}');
-          if (active) setUser(stored);
+          const hasStoredUser = Boolean(stored?._id || stored?.email);
+          if (active && hasStoredUser) {
+            setUser(stored);
+            // Cached identity is enough to render protected pages. The server
+            // profile refresh continues in the background below.
+            setLoading(false);
+          }
 
           try {
             const { data: currentUser } = await getMe();
@@ -34,6 +40,7 @@ export const AuthProvider = ({ children }) => {
             }
           } catch (error) {
             console.error('Unable to refresh the current user profile:', error);
+            if (active && !hasStoredUser) await logout();
           }
         }
       } catch {

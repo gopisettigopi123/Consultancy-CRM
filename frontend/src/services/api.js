@@ -2,6 +2,9 @@ import axios from 'axios';
 
 const API = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  // Prevent a sleeping/unreachable deployment from leaving the UI in a
+  // permanent loading state.
+  timeout: 20000,
   // withCredentials: true,
 });
 
